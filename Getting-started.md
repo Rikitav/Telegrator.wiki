@@ -42,7 +42,7 @@ This guide will walk you through the core concepts and advanced features of **Te
 **Telegrator** is distributed as a NuGet package. You can install it using the .NET CLI, the NuGet Package Manager Console, or by managing NuGet packages in Visual Studio.
 
 ### Prerequisites
-- .NET Core or Framework. (.NET Standart 2.0 compatible)
+- .NET >= 5.0 `or` .NET Core >= 2.0 `or` Framework >= 4.6.1 (.NET Standart 2.0 compatible)
 - A Telegram Bot Token from [@BotFather](https://t.me/BotFather).
 
 ### .NET CLI
@@ -164,6 +164,9 @@ public class NotHelloHandler : MessageHandler
 
 Telegrator provides built-in state management for multi-step conversations (wizards, forms, quizzes) without a database.
 
+> [!NOTE]
+> Each type of `StateKeeper`'s (EnumStateKeeper, NumericStateKeeper) is shared beetwen **EVERY** handler in project.
+
 **Types of State:**
 - **NumericState**: Integer-based steps
 - **StringState**: Named steps
@@ -260,7 +263,7 @@ using Telegram.Bot.Types;
 using Telgrator.Attributes;
 using Telegrator.Handlers;
 
-public class AdminOnlyAttribute() : MessageFilterAnnotation
+public class AdminOnlyAttribute() : FilterAnnotation<Message>
 { 
     private readonly List<long> _adminIds = [];
 
@@ -287,10 +290,9 @@ bot.StartReceiving();
 ```
 
 > **How is it working?**
-> 1. **Custom Filter**: `AdminOnlyAttribute` inherits from `UpdateFilterAttribute<Message>` to create a reusable filter.
+> 1. **Custom Filter**: `AdminOnlyAttribute` inherits from `FilterAnnotation<Message>` to create a reusable filter attribute.
 > 2. **Filter Logic**: `CanPass()` method checks if the message sender's ID matches the admin ID.
-> 3. **Target Extraction**: `GetFilterringTarget()` extracts the `Message` from the `Update` object.
-> 4. **Usage**: The filter is applied as an attribute `[AdminOnly(123456789)]` to restrict access to non admin users.
+> 4. **Usage**: The filter is applied as an attribute `[AdminOnly]` to restrict access users that not registered as admins.
 
 ### 2.7. Integration
 
