@@ -624,21 +624,8 @@ await host.StartAsync();
 ```csharp
 var builder = TelegramBotHost.CreateBuilder();
 
-// Configure bot options
-builder.ConfigureBot(options =>
-{
-    options.BotToken = "YOUR_BOT_TOKEN";
-    options.MaximumParallelWorkingHandlers = 10;
-    options.ExceptionHandler = new CustomExceptionHandler();
-});
-
 // Configure services
 builder.Services.AddSingleton<IMyService, MyService>();
-builder.Services.AddLogging(logging =>
-{
-    logging.AddConsole();
-    logging.AddDebug();
-});
 
 // Configure handlers
 builder.Handlers.CollectHandlersDomainWide();
