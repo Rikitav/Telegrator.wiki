@@ -608,20 +608,6 @@ dotnet add package Telegrator.Hosting
 
 **Basic Example:**
 ```csharp
-using Telegrator.Hosting;
-
-var builder = TelegramBotHost.CreateBuilder();
-builder.Handlers.AddHandler<StartHandler>();
-builder.Handlers.AddHandler<HelpHandler>();
-// Or use automatic discovery:
-builder.Handlers.CollectHandlersDomainWide();
-
-var host = builder.Build();
-await host.StartAsync();
-```
-
-**Advanced Configuration:**
-```csharp
 var builder = TelegramBotHost.CreateBuilder();
 
 // Configure services
@@ -630,24 +616,9 @@ builder.Services.AddSingleton<IMyService, MyService>();
 // Configure handlers
 builder.Handlers.CollectHandlersDomainWide();
 
+// Building host
 var host = builder.Build();
 await host.StartAsync();
-```
-
-**Program.cs Integration:**
-```csharp
-using Telegrator.Hosting;
-
-var builder = TelegramBotHost.CreateBuilder(args);
-
-// Add your handlers
-builder.Handlers.CollectHandlersDomainWide();
-
-// Configure additional services
-builder.Services.AddSingleton<IDatabaseService, DatabaseService>();
-
-var host = builder.Build();
-await host.RunAsync();
 ```
 
 > **How is it working?**
