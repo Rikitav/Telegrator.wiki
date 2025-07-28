@@ -20,7 +20,6 @@ This guide will walk you through the core concepts and advanced features of **Te
   - [3.2. Command Filtering](#32-command-filtering)
   - [3.3. State Management Wizard](#33-state-management-wizard)
   - [3.4. Awaiting CallbackQuery](#34-awaiting-callbackquery)
-  - [3.5. Adding a Custom Filter](#35-adding-a-custom-filter)
 - [4. Advanced Topics](#4-advanced-topics)
   - [4.1. Handler Priority](#41-handler-priority)
   - [4.2. Dependency Injection (DI)](#42-dependency-injection-di)
@@ -538,31 +537,6 @@ public class Option2Handler : CallbackQueryHandler
 > 2. **CallbackQuery Handlers**: `[CallbackQueryHandler]` and `[CallbackData]` work together to handle button clicks.
 > 3. **Response Methods**: `AnswerCallbackQuery()` provides immediate feedback, while `EditMessageText()` updates the message.
 > 4. **Handler Separation**: Each button option has its own dedicated handler for clean code organization.
-
-### 3.5. Adding a Custom Filter
-```csharp
-public class PremiumUserAttribute : UpdateFilterAttribute<Message>
-{
-    public override Message? GetFilterringTarget(Update update) => update.Message;
-    public override bool CanPass(FilterExecutionContext<Message> context) => context.Input.From?.IsPremium == true;
-}
-
-[MessageHandler]
-[PremiumUser]
-public class PremiumFeatureHandler : MessageHandler
-{
-    public override async Task Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
-    {
-        await Reply("This feature is only available for premium users!");
-    }
-}
-```
-
-> **How is it working?**
-> 1. **Custom Filter**: `PremiumUserAttribute` inherits from `UpdateFilterAttribute<Message>` to create a reusable filter.
-> 2. **Premium Check**: `context.Input.From?.IsPremium == true` checks if the user has Telegram Premium.
-> 3. **Target Extraction**: `GetFilterringTarget()` extracts the `Message` from the `Update` object.
-> 4. **Usage**: The filter is applied as `[PremiumUser]` to restrict features to premium users only.
 
 ---
 
