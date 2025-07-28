@@ -74,6 +74,7 @@
 > Levels of debug writing
 
 **Values:**
+- `None` — None to write
 - `Filters` — Write debug messages from filters execution
 - `Providers` — Write debug messages from handlers providers execution
 - `Router` — Write debug messages from update router's execution
@@ -195,6 +196,10 @@
 
 > Telegrator's Debug logger helper
 
+**Properties:**
+- `IndentFlags`
+   > Gets or sets flags of what debug messages to write
+
 **Methods:**
  - `RouterWriteLine(String)`
    > Writes debug message if Indent level has Router flag
@@ -314,6 +319,28 @@
 **Methods:**
  - `StartReceiving(ReceiverOptions, CancellationToken)`
    > Starts receiving updates from Telegram. Initializes the update router and begins polling for updates.
+
+## Class `TelegratorOptions`
+
+> Configuration options for Telegram bot behavior and execution settings. Controls various aspects of bot operation including concurrency, routing, and execution policies.
+
+**Constructors:**
+ - `TelegratorOptions()`
+
+
+**Properties:**
+- `ExecuteOnlyFirstFoundHanlder`
+
+- `MaximumParallelWorkingHandlers`
+
+- `ExclusiveAwaitingHandlerRouting`
+
+- `GlobalCancellationToken`
+
+- `DescendDescriptorIndex`
+
+- `ExceptIntersectingCommandAliases`
+
 
 ## Class `UpdateExtensions`
 
@@ -909,16 +936,6 @@
 
 # Configuration
 
-## Interface `IHandlersCollectingOptions`
-
-> Interface for configuring handler collection behavior. Defines options that control how handlers are collected and processed during initialization.
-
-**Properties:**
-- `DescendDescriptorIndex`
-   > Gets or sets a value indicating whether to descend the indexr of handler's index on register. ('false' by default)
-- `ExceptIntersectingCommandAliases`
-   > Gets or sets a value indicating whether to exclude intersecting command aliases.
-
 ## Interface `ITelegramBotInfo`
 
 > Interface for providing bot information and metadata. Contains information about the bot user and provides initialization capabilities.
@@ -927,13 +944,9 @@
 - `User`
    > Gets the representing the bot.
 
-## Class `TelegramBotOptions`
+## Interface `ITelegratorOptions`
 
-> Configuration options for Telegram bot behavior and execution settings. Controls various aspects of bot operation including concurrency, routing, and execution policies.
-
-**Constructors:**
- - `TelegramBotOptions()`
-
+> Interface for configuring Telegram bot behavior and execution settings. Controls various aspects of bot operation including concurrency, routing, collecting, and execution policies.
 
 **Properties:**
 - `ExecuteOnlyFirstFoundHanlder`
@@ -944,6 +957,10 @@
    > Gets or sets a value indicating whether awaiting handlers should be routed separately from regular handlers.
 - `GlobalCancellationToken`
    > Gets or sets the global cancellation token for all bot operations.
+- `DescendDescriptorIndex`
+   > Gets or sets a value indicating whether to descend the indexr of handler's index on register. ('false' by default)
+- `ExceptIntersectingCommandAliases`
+   > Gets or sets a value indicating whether to exclude intersecting command aliases.
 
 # Filters
 
@@ -2158,7 +2175,7 @@
 **Constructors:**
  - `HandlerDescriptorList()`
    > Initializes a new instance of the class without a specific .
- - `HandlerDescriptorList(UpdateType, IHandlersCollectingOptions)`
+ - `HandlerDescriptorList(UpdateType, ITelegratorOptions)`
    > Initializes a new instance of the class.
 
 **Properties:**
@@ -2248,7 +2265,7 @@
 > Implementation of that manages the execution of handlers. Provides thread-safe queuing and execution of handlers with configurable concurrency limits.
 
 **Constructors:**
- - `UpdateHandlersPool(TelegramBotOptions, CancellationToken)`
+ - `UpdateHandlersPool(TelegratorOptions, CancellationToken)`
    > Initializes a new instance of the class.
 
 **Methods:**
@@ -2266,9 +2283,9 @@
 > Implementation of that routes updates to appropriate handlers. Manages the distribution of updates between regular handlers and awaiting handlers.
 
 **Constructors:**
- - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegramBotOptions, ITelegramBotInfo)`
+ - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegratorOptions, ITelegramBotInfo)`
    > Initializes a new instance of the class.
- - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegramBotOptions, IUpdateHandlersPool, ITelegramBotInfo)`
+ - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegratorOptions, IUpdateHandlersPool, ITelegramBotInfo)`
    > Initializes a new instance of the class with a custom handlers pool.
 
 **Properties:**
@@ -2300,7 +2317,7 @@
 > Provider for managing awaiting handlers that can wait for specific update types. Extends HandlersProvider to provide functionality for creating and managing awaiter handlers.
 
 **Constructors:**
- - `AwaitingProvider(TelegramBotOptions)`
+ - `AwaitingProvider(TelegratorOptions)`
    > Provider for managing awaiting handlers that can wait for specific update types. Extends HandlersProvider to provide functionality for creating and managing awaiter handlers.
 
 **Methods:**
@@ -2314,7 +2331,7 @@
 > Collection class for managing handler descriptors organized by update type. Provides functionality for collecting, adding, and organizing handlers.
 
 **Constructors:**
- - `HandlersCollection(IHandlersCollectingOptions)`
+ - `HandlersCollection(ITelegratorOptions)`
    > Collection class for managing handler descriptors organized by update type. Provides functionality for collecting, adding, and organizing handlers.
 
 **Properties:**
@@ -2342,9 +2359,9 @@
 > Provides handler resolution and instantiation logic for Telegram bot updates. Responsible for mapping update types to handler descriptors, filtering handlers based on update context, and creating handler instances with appropriate lifecycle management.
 
 **Constructors:**
- - `HandlersProvider(IHandlersCollection, TelegramBotOptions)`
+ - `HandlersProvider(IHandlersCollection, TelegratorOptions)`
    > Initializes a new instance of with the specified handler collections and configuration.
- - `HandlersProvider(IEnumerable<HandlerDescriptorList>, TelegramBotOptions)`
+ - `HandlersProvider(IEnumerable<HandlerDescriptorList>, TelegratorOptions)`
    > Initializes a new instance of with the specified handler collections and configuration.
 
 **Properties:**
@@ -2423,21 +2440,9 @@
 
 ## Class `StateHandlerContainerExtensions`
 
-> Provides extension methods for managing numeric states in handler containers.
+> Provides extension methods for managing string states in handler containers.
 
 **Methods:**
- - `NumericStateKeeper(IHandlerContainer)`
-   > Gets the numeric state keeper instance associated with the handler container.
- - `CreateNumericState(IHandlerContainer)`
-   > Creates a new numeric state for the current update being handled.
- - `DeleteNumericState(IHandlerContainer)`
-   > Deletes the numeric state for the current update being handled.
- - `SetNumericState(IHandlerContainer, Nullable<Int32>)`
-   > Sets the numeric state for the current update being handled. If the new state is null, uses the default state from the state keeper.
- - `ForwardNumericState(IHandlerContainer)`
-   > Moves the numeric state forward by incrementing the current value.
- - `BackwardNumericState(IHandlerContainer)`
-   > Moves the numeric state backward by decrementing the current value.
  - `StringStateKeeper(IHandlerContainer)`
    > Gets the string state keeper instance associated with the handler container.
  - `CreateStringState(IHandlerContainer)`
@@ -2450,6 +2455,18 @@
    > Moves the string state forward to the next state in the sequence.
  - `BackwardStringState(IHandlerContainer)`
    > Moves the string state backward to the previous state in the sequence.
+ - `NumericStateKeeper(IHandlerContainer)`
+   > Gets the numeric state keeper instance associated with the handler container.
+ - `CreateNumericState(IHandlerContainer)`
+   > Creates a new numeric state for the current update being handled.
+ - `DeleteNumericState(IHandlerContainer)`
+   > Deletes the numeric state for the current update being handled.
+ - `SetNumericState(IHandlerContainer, Nullable<Int32>)`
+   > Sets the numeric state for the current update being handled. If the new state is null, uses the default state from the state keeper.
+ - `ForwardNumericState(IHandlerContainer)`
+   > Moves the numeric state forward by incrementing the current value.
+ - `BackwardNumericState(IHandlerContainer)`
+   > Moves the numeric state backward by decrementing the current value.
  - `EnumStateKeeper<TEnum>(IHandlerContainer)`
    > Gets the enum state keeper for the specified enum type.
  - `CreateEnumState<TEnum>(IHandlerContainer)`
@@ -2465,21 +2482,9 @@
 
 ## Class `StateHandlerContainerExtensions`
 
-> Provides extension methods for managing numeric states in handler containers.
+> Provides extension methods for managing string states in handler containers.
 
 **Methods:**
- - `NumericStateKeeper(IHandlerContainer)`
-   > Gets the numeric state keeper instance associated with the handler container.
- - `CreateNumericState(IHandlerContainer)`
-   > Creates a new numeric state for the current update being handled.
- - `DeleteNumericState(IHandlerContainer)`
-   > Deletes the numeric state for the current update being handled.
- - `SetNumericState(IHandlerContainer, Nullable<Int32>)`
-   > Sets the numeric state for the current update being handled. If the new state is null, uses the default state from the state keeper.
- - `ForwardNumericState(IHandlerContainer)`
-   > Moves the numeric state forward by incrementing the current value.
- - `BackwardNumericState(IHandlerContainer)`
-   > Moves the numeric state backward by decrementing the current value.
  - `StringStateKeeper(IHandlerContainer)`
    > Gets the string state keeper instance associated with the handler container.
  - `CreateStringState(IHandlerContainer)`
@@ -2492,6 +2497,18 @@
    > Moves the string state forward to the next state in the sequence.
  - `BackwardStringState(IHandlerContainer)`
    > Moves the string state backward to the previous state in the sequence.
+ - `NumericStateKeeper(IHandlerContainer)`
+   > Gets the numeric state keeper instance associated with the handler container.
+ - `CreateNumericState(IHandlerContainer)`
+   > Creates a new numeric state for the current update being handled.
+ - `DeleteNumericState(IHandlerContainer)`
+   > Deletes the numeric state for the current update being handled.
+ - `SetNumericState(IHandlerContainer, Nullable<Int32>)`
+   > Sets the numeric state for the current update being handled. If the new state is null, uses the default state from the state keeper.
+ - `ForwardNumericState(IHandlerContainer)`
+   > Moves the numeric state forward by incrementing the current value.
+ - `BackwardNumericState(IHandlerContainer)`
+   > Moves the numeric state backward by decrementing the current value.
  - `EnumStateKeeper<TEnum>(IHandlerContainer)`
    > Gets the enum state keeper for the specified enum type.
  - `CreateEnumState<TEnum>(IHandlerContainer)`
@@ -2507,21 +2524,9 @@
 
 ## Class `StateHandlerContainerExtensions`
 
-> Provides extension methods for managing numeric states in handler containers.
+> Provides extension methods for managing string states in handler containers.
 
 **Methods:**
- - `NumericStateKeeper(IHandlerContainer)`
-   > Gets the numeric state keeper instance associated with the handler container.
- - `CreateNumericState(IHandlerContainer)`
-   > Creates a new numeric state for the current update being handled.
- - `DeleteNumericState(IHandlerContainer)`
-   > Deletes the numeric state for the current update being handled.
- - `SetNumericState(IHandlerContainer, Nullable<Int32>)`
-   > Sets the numeric state for the current update being handled. If the new state is null, uses the default state from the state keeper.
- - `ForwardNumericState(IHandlerContainer)`
-   > Moves the numeric state forward by incrementing the current value.
- - `BackwardNumericState(IHandlerContainer)`
-   > Moves the numeric state backward by decrementing the current value.
  - `StringStateKeeper(IHandlerContainer)`
    > Gets the string state keeper instance associated with the handler container.
  - `CreateStringState(IHandlerContainer)`
@@ -2534,6 +2539,18 @@
    > Moves the string state forward to the next state in the sequence.
  - `BackwardStringState(IHandlerContainer)`
    > Moves the string state backward to the previous state in the sequence.
+ - `NumericStateKeeper(IHandlerContainer)`
+   > Gets the numeric state keeper instance associated with the handler container.
+ - `CreateNumericState(IHandlerContainer)`
+   > Creates a new numeric state for the current update being handled.
+ - `DeleteNumericState(IHandlerContainer)`
+   > Deletes the numeric state for the current update being handled.
+ - `SetNumericState(IHandlerContainer, Nullable<Int32>)`
+   > Sets the numeric state for the current update being handled. If the new state is null, uses the default state from the state keeper.
+ - `ForwardNumericState(IHandlerContainer)`
+   > Moves the numeric state forward by incrementing the current value.
+ - `BackwardNumericState(IHandlerContainer)`
+   > Moves the numeric state backward by decrementing the current value.
  - `EnumStateKeeper<TEnum>(IHandlerContainer)`
    > Gets the enum state keeper for the specified enum type.
  - `CreateEnumState<TEnum>(IHandlerContainer)`
