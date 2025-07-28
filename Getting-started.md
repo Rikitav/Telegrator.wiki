@@ -12,6 +12,8 @@ This guide will walk you through the core concepts and advanced features of **Te
   - [2.4. State Management](#24-state-management)
   - [2.5. Concurrency & Awaiting](#25-concurrency--awaiting)
   - [2.6. Extensibility](#26-extensibility)
+    - [2.6.1. Custom Filter Attributes](#261-custom-filter-attributes)
+    - [2.6.2. Branching Handlers](#262-branching-handlers)
   - [2.7. Integration](#27-integration)
 - [3. Step-by-Step Tutorials](#3-step-by-step-tutorials)
   - [3.1. Minimal Bot Creation](#31-minimal-bot-creation)
@@ -25,9 +27,10 @@ This guide will walk you through the core concepts and advanced features of **Te
   - [4.3. Custom State Keepers](#43-custom-state-keepers)
   - [4.4. Automatic Handler Discovery](#44-automatic-handler-discovery)
   - [4.5. Hosting Integration](#45-hosting-integration)
-  - [4.6. Error Handling and Logging](#46-error-handling-and-logging)
-  - [4.7. Performance Optimization](#47-performance-optimization)
-  - [4.8. Best Practices](#48-best-practices)
+  - [4.6. Configuration Management](#46-configuration-management)
+  - [4.7. Error Handling and Logging](#47-error-handling-and-logging)
+  - [4.8. Performance Optimization](#48-performance-optimization)
+  - [4.9. Best Practices](#49-best-practices)
 - [5. FAQ & Best Practices](#5-faq--best-practices)
   - [Q: My handler is not being triggered. What should I do?](#q-my-handler-is-not-being-triggered-what-should-i-do)
   - [Q: How can I access the `ITelegramBotClient` or the original `Update` object inside a handler?](#q-how-can-i-access-the-itelegrambotclient-or-the-original-update-object-inside-a-handler)
@@ -257,6 +260,8 @@ public class AskHandler : CommandHandler
 
 You can extend Telegrator by creating custom filters, attributes, and state keepers.
 
+#### 2.6.1. Custom Filter Attributes
+
 **Custom Filter Attribute Example:**
 ```csharp
 using Telegram.Bot.Types;
@@ -292,7 +297,72 @@ bot.StartReceiving();
 > **How is it working?**
 > 1. **Custom Filter**: `AdminOnlyAttribute` inherits from `FilterAnnotation<Message>` to create a reusable filter attribute.
 > 2. **Filter Logic**: `CanPass()` method checks if the message sender's ID matches the admin ID.
-> 4. **Usage**: The filter is applied as an attribute `[AdminOnly]` to restrict access users that not registered as admins.
+> 3. **Usage**: The filter is applied as an attribute `[AdminOnly]` to restrict access to users that are not registered as admins.
+
+#### 2.6.2. Branching Handlers
+
+For complex scenarios where a single handler needs to handle multiple different update types or conditions, you can use `BranchingUpdateHandler` to create handlers with multiple entry points.
+
+**Example:**
+```csharp
+[MessageHandler]
+public class ComplexHandler : BranchingMessageHandler
+{
+    [TextContains("hello")]
+    public async Task HandleGreeting(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("Hello there!");
+    }
+
+    [TextContains("help")]
+    public async Task HandleHelp(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("How can I help you?");
+    }
+
+    [FromUser(123456789)]
+    public async Task HandleAdmin(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("Admin command received!");
+    }
+}
+```
+
+**Branching Command Handler:**
+```csharp
+[CommandHandler]
+public class SettingsHandler : BranchingCommandHandler
+{
+    [CommandAllias("settings")]
+    public async Task ShowSettings(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("Settings menu:");
+        // Show settings options
+    }
+
+    [CommandAllias("settings", "language")]
+    public async Task SetLanguage(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        var language = Arguments.FirstOrDefault();
+        await Reply($"Language set to: {language}");
+    }
+
+    [CommandAllias("settings", "theme")]
+    public async Task SetTheme(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        var theme = Arguments.FirstOrDefault();
+        await Reply($"Theme set to: {theme}");
+    }
+}
+```
+
+> **How is it working?**
+> 1. **Multiple Entry Points**: Each method with filters becomes a separate handler entry point.
+> 2. **Individual Filtering**: Each method can have its own set of filters and conditions.
+> 3. **Shared Context**: All methods share the same handler instance and context.
+> 4. **Automatic Registration**: Each method is automatically registered as a separate handler.
+> 5. **Command Arguments**: In `BranchingCommandHandler`, you can access command arguments via the `Arguments` property.
+> 6. **Flexible Routing**: Perfect for complex bots with many related commands or message patterns.
 
 ### 2.7. Integration
 
@@ -618,7 +688,7 @@ builder.Handlers.CollectHandlersDomainWide();
 
 // Building host
 var host = builder.Build();
-await host.StartAsync();
+await host.Run();
 ```
 
 > **How is it working?**
@@ -629,7 +699,88 @@ await host.StartAsync();
 > 5. **Logging**: Integrates with .NET's logging infrastructure for comprehensive monitoring.
 > 6. **Health Checks**: Can be integrated with .NET's health check system for production monitoring.
 
-### 4.6. Error Handling and Logging
+**Configuration via appsettings.json:**
+The hosting integration automatically reads configuration from `appsettings.json` and environment variables. You can configure various aspects of the bot:
+
+```json
+{
+  "TelegramBotClientOptions": {
+    "Token": "YOUR_BOT_TOKEN"
+  },
+  
+  "HostOptions": {
+    "ShutdownTimeout": 10,
+    "BackgroundServiceExceptionBehavior": "StopHost"
+  },
+
+  "ReceiverOptions": {
+    "DropPendingUpdates": true,
+    "Limit": 10
+  }
+}
+```
+
+> **Configuration Sections:**
+> - **`TelegramBotClientOptions`**: Bot token, custom server settings
+> - **`HostOptions`**: Host lifecycle and shutdown behavior
+> - **`ReceiverOptions`**: Long-polling configuration (drop pending updates, limit, etc.)
+
+### 4.6. Configuration Management
+The hosting integration provides comprehensive configuration management through standard .NET configuration patterns.
+
+**Required Configuration:**
+The bot token must be configured either in `appsettings.json` or through environment variables:
+
+```json
+{
+  "TelegramBotClientOptions": {
+    "Token": "YOUR_BOT_TOKEN"
+  }
+}
+```
+
+**Environment Variables:**
+You can also use environment variables for sensitive configuration:
+```shell
+export TelegramBotClientOptions__Token="YOUR_BOT_TOKEN"
+```
+
+**Advanced Configuration:**
+```json
+{
+  "TelegramBotClientOptions": {
+    "Token": "YOUR_BOT_TOKEN",
+    "BaseUrl": "https://api.telegram.org"
+  },
+  
+  "HostOptions": {
+    "ShutdownTimeout": 10,
+    "BackgroundServiceExceptionBehavior": "StopHost"
+  },
+
+  "ReceiverOptions": {
+    "DropPendingUpdates": true,
+    "Limit": 10,
+    "Timeout": 30
+  },
+
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Telegrator": "Debug"
+    }
+  }
+}
+```
+
+> **How is it working?**
+> 1. **Automatic Configuration Binding**: The hosting integration automatically binds configuration sections to their respective options classes.
+> 2. **Environment Variable Support**: Configuration can be overridden using environment variables with the `__` separator.
+> 3. **Hierarchical Configuration**: Supports multiple configuration sources (appsettings.json, environment variables, command line, etc.).
+> 4. **Type Safety**: Configuration is strongly typed and validated at startup.
+> 5. **Production Ready**: Sensitive data like bot tokens can be securely managed through environment variables or secret management systems.
+
+### 4.7. Error Handling and Logging
 You can subscribe to error events or set a custom exception handler:
 
 ```csharp
@@ -646,13 +797,13 @@ bot.UpdateRouter.ExceptionHandler = new DefaultRouterExceptionHandler((client, e
 > 3. **Global Error Handling**: This provides a centralized way to handle all exceptions that occur during update processing.
 > 4. **Logging Integration**: Perfect place to log errors or send notifications to administrators.
 
-### 4.7. Performance Optimization
+### 4.8. Performance Optimization
 - Use appropriate concurrency limits for resource-intensive operations
 - Avoid thread-blocking operations in handlers
 - Use state management for multi-step processes
 - Use `AwaitingProvider` for complex conversation flows
 
-### 4.8. Best Practices
+### 4.9. Best Practices
 - Organize handlers, filters, and state keepers in separate folders
 - Use feature modules for large bots
 - Prefer declarative filters over manual `if` statements
@@ -681,7 +832,6 @@ bot.UpdateRouter.ExceptionHandler = new DefaultRouterExceptionHandler((client, e
 
 ## 6. Links
 
-- [API Reference](./TelegramReactive_Api.md)
 - [Main Repository](https://github.com/Rikitav/Telegrator)
 - [Wiki & Examples](https://github.com/Rikitav/Telegrator/wiki/)
 - [NuGet Package](https://www.nuget.org/packages/Telegrator)
