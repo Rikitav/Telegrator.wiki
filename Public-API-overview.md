@@ -175,6 +175,14 @@
  - `CreateCallbackQuery(IHandlersCollection)`
    > Creates a handler builder for callback query updates.
 
+## Class `HandlersProviderExtensions`
+
+> Extesions method for handlers providers
+
+**Methods:**
+ - `GetBotCommands(IHandlersProvider, CancellationToken)`
+   > Gets the list of bot commands supported by the provider.
+
 ## Interface `ITelegratorBot`
 
 > Interface for reactive Telegram bot implementations. Defines the core properties and capabilities of a reactive bot.
@@ -318,6 +326,10 @@
    > Selects from Update an object from which you can get the chat's ID
  - `GetActualUpdateObject(Update)`
    > Selects from an object that contains information about the update
+ - `GetAllowedUpdateTypes(Type)`
+   > Selecting corresponding s for 's sub-type
+ - `GetAllowedUpdateTypes<T>()`
+   > Selecting corresponding s for 's sub-type
  - `GetActualUpdateObject<T>(Update)`
    > Selects from an that contains information about the update
 
@@ -753,26 +765,8 @@
    > Initializes the attribute with a special state and the default sender ID resolver.
  - `StringStateAttribute(String)`
    > Initializes the attribute with a specific state and the default sender ID resolver.
- - `StringStateAttribute(String, IStateKeyResolver<Int64>, )`
-   > Initializes the attribute with a specific state, a custom key resolver, and a set of possible states.
- - `StringStateAttribute(SpecialState, IStateKeyResolver<Int64>, )`
-   > Initializes the attribute with a special state, a custom key resolver, and a set of possible states.
- - `StringStateAttribute(String, )`
-   > Initializes the attribute with a specific state, the default sender ID resolver, and a set of possible states.
- - `StringStateAttribute(SpecialState, )`
-   > Initializes the attribute with a special state, the default sender ID resolver, and a set of possible states.
 
 # Attributes
-
-## Class `CallbackQueryFilterAnnotation`
-
-**Properties:**
-- `AllowedTypes`
-
-
-**Methods:**
- - `GetFilterringTarget(Update)`
-
 
 ## Class `DontCollectAttribute`
 
@@ -793,8 +787,12 @@
 **Properties:**
 - `IsCollectible`
 
+- `AllowedTypes`
+
 
 **Methods:**
+ - `GetFilterringTarget(Update)`
+
  - `CanPass(FilterExecutionContext<T>)`
 
 
@@ -806,16 +804,6 @@
 - `None` — No modifier applied. Filter is applied as-is.
 - `OrNext` — OR modifier. This filter or the next filter in the chain should match.
 - `Not` — NOT modifier. The inverse of this filter should match.
-
-## Class `MessageFilterAnnotation`
-
-**Properties:**
-- `AllowedTypes`
-
-
-**Methods:**
- - `GetFilterringTarget(Update)`
-
 
 ## Class `MightAwaitAttribute`
 
@@ -834,8 +822,10 @@
 > Abstract attribute for associating a handler or method with a state keeper. Provides logic for state-based filtering and state management.
 
 **Properties:**
-- `StateKeeper`
+- `Shared`
    > Gets or sets the singleton instance of the state keeper for this attribute type.
+- `DefaultState`
+   > Gets the default state value of this statekeeper.
 - `MyState`
    > Gets the state value associated with this attribute instance.
 - `SpecialState`
@@ -1004,6 +994,16 @@
 **Methods:**
  - `CanPass(FilterExecutionContext<CallbackQuery>)`
 
+
+## Class `CallbackRegexFilter`
+
+> Filters callback queries by matching their data with a regular expression.
+
+**Constructors:**
+ - `CallbackRegexFilter(String, RegexOptions)`
+   > Initializes a new instance of the class with a pattern and options.
+ - `CallbackRegexFilter(Regex)`
+   > Initializes a new instance of the class with a regex object.
 
 ## Class `CommandAlliasFilter`
 
@@ -1318,11 +1318,11 @@
 **Constructors:**
  - `MessageHasEntityFilter(MessageEntityType)`
    > Initializes a new instance of the class for a specific entity type.
- - `MessageHasEntityFilter(MessageEntityType, Int32, Nullable<Int32>)`
+ - `MessageHasEntityFilter(MessageEntityType, Nullable<Int32>, Nullable<Int32>)`
    > Initializes a new instance of the class for a specific entity type, offset, and length.
  - `MessageHasEntityFilter(MessageEntityType, String, StringComparison)`
    > Initializes a new instance of the class for a specific entity type and content.
- - `MessageHasEntityFilter(MessageEntityType, Int32, Nullable<Int32>, String, StringComparison)`
+ - `MessageHasEntityFilter(MessageEntityType, Nullable<Int32>, Nullable<Int32>, String, StringComparison)`
    > Initializes a new instance of the class for a specific entity type, offset, length, and content.
 
 **Properties:**
@@ -1962,16 +1962,10 @@
    > Gets the collection of 's allowed by registered handlers
 
 **Methods:**
- - `GetHandlers(IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
-   > Gets the handlers for the specified update and context.
- - `DescribeDescriptors(HandlerDescriptorList, IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
-   > Describes all handler descriptors in the list for the given context.
- - `DescribeHandler(HandlerDescriptor, IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
-   > Describes a single handler descriptor for the given context.
+ - `TryGetDescriptorList(UpdateType, HandlerDescriptorList)`
+
  - `GetHandlerInstance(HandlerDescriptor, CancellationToken)`
-   > Gets an instance of the handler for the specified descriptor.
- - `GetBotCommands(CancellationToken)`
-   > Gets the list of bot commands supported by the provider.
+   > Instantiates a handler for the given descriptor, using the appropriate creation strategy based on descriptor type. Supports singleton, implicit, keyed, and general descriptor types with different instantiation patterns.
  - `IsEmpty()`
    > Determines whether the provider contains any handlers.
 
@@ -2150,6 +2144,8 @@
    > Singleton instance of the handler, if applicable.
 - `DisplayString`
    > Display string for the handler (for debugging or logging).
+- `LazyInitialization`
+   > Gets or sets a function for 'lazy' handlers initialization
 
 **Methods:**
  - `ToString()`
@@ -2270,9 +2266,9 @@
 > Implementation of that routes updates to appropriate handlers. Manages the distribution of updates between regular handlers and awaiting handlers.
 
 **Constructors:**
- - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegramBotOptions)`
+ - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegramBotOptions, ITelegramBotInfo)`
    > Initializes a new instance of the class.
- - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegramBotOptions, IUpdateHandlersPool)`
+ - `UpdateRouter(IHandlersProvider, IAwaitingProvider, TelegramBotOptions, IUpdateHandlersPool, ITelegramBotInfo)`
    > Initializes a new instance of the class with a custom handlers pool.
 
 **Properties:**
@@ -2294,6 +2290,8 @@
    > Handles errors that occur during update processing.
  - `HandleUpdateAsync(ITelegramBotClient, Update, CancellationToken)`
    > Handles incoming updates by routing them to appropriate handlers.
+ - `DescribeHandler(IHandlersProvider, HandlerDescriptor, IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
+   > Describes a single handler descriptor for a given update context. Validates the handler's filters against the update and creates a handler instance if validation passes.
 
 # Providers
 
@@ -2302,11 +2300,11 @@
 > Provider for managing awaiting handlers that can wait for specific update types. Extends HandlersProvider to provide functionality for creating and managing awaiter handlers.
 
 **Constructors:**
- - `AwaitingProvider(TelegramBotOptions, ITelegramBotInfo)`
+ - `AwaitingProvider(TelegramBotOptions)`
    > Provider for managing awaiting handlers that can wait for specific update types. Extends HandlersProvider to provide functionality for creating and managing awaiter handlers.
 
 **Methods:**
- - `GetHandlers(IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
+ - `TryGetDescriptorList(UpdateType, HandlerDescriptorList)`
 
  - `UseHandler(HandlerDescriptor)`
 
@@ -2344,9 +2342,9 @@
 > Provides handler resolution and instantiation logic for Telegram bot updates. Responsible for mapping update types to handler descriptors, filtering handlers based on update context, and creating handler instances with appropriate lifecycle management.
 
 **Constructors:**
- - `HandlersProvider(IHandlersCollection, TelegramBotOptions, ITelegramBotInfo)`
+ - `HandlersProvider(IHandlersCollection, TelegramBotOptions)`
    > Initializes a new instance of with the specified handler collections and configuration.
- - `HandlersProvider(IEnumerable<HandlerDescriptorList>, TelegramBotOptions, ITelegramBotInfo)`
+ - `HandlersProvider(IEnumerable<HandlerDescriptorList>, TelegramBotOptions)`
    > Initializes a new instance of with the specified handler collections and configuration.
 
 **Properties:**
@@ -2354,18 +2352,12 @@
 
 
 **Methods:**
- - `GetHandlers(IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
-   > Gets the handlers that match the specified update, using the provided router and client. Searches for handlers by update type, falling back to Unknown type if no specific handlers are found.
- - `DescribeDescriptors(HandlerDescriptorList, IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
-   > Describes all handler descriptors for a given update context. Processes descriptors in reverse order and respects the ExecuteOnlyFirstFoundHanlder option.
- - `DescribeHandler(HandlerDescriptor, IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
-   > Describes a single handler descriptor for a given update context. Validates the handler's filters against the update and creates a handler instance if validation passes.
  - `GetHandlerInstance(HandlerDescriptor, CancellationToken)`
-   > Instantiates a handler for the given descriptor, using the appropriate creation strategy based on descriptor type. Supports singleton, implicit, keyed, and general descriptor types with different instantiation patterns.
- - `GetBotCommands(CancellationToken)`
-   > Gets the list of bot commands defined by all handler types with . Extracts command aliases and descriptions from message handlers for bot command registration.
+
+ - `TryGetDescriptorList(UpdateType, HandlerDescriptorList)`
+
  - `IsEmpty()`
-   > Determines whether the provider contains any handlers.
+
 
 ## Interface `ICustomDescriptorsProvider`
 
@@ -2446,18 +2438,6 @@
    > Moves the numeric state forward by incrementing the current value.
  - `BackwardNumericState(IHandlerContainer)`
    > Moves the numeric state backward by decrementing the current value.
- - `EnumStateKeeper<TEnum>(IHandlerContainer)`
-   > Gets the enum state keeper for the specified enum type.
- - `CreateEnumState<TEnum>(IHandlerContainer)`
-   > Creates a new enum state for the current update.
- - `DeleteEnumState<TEnum>(IHandlerContainer)`
-   > Deletes the enum state for the current update.
- - `SetEnumState<TEnum>(IHandlerContainer, TEnum)`
-   > Sets the enum state to a specific value for the current update.
- - `ForwardEnumState<TEnum>(IHandlerContainer)`
-   > Moves the enum state forward to the next value in the enum sequence.
- - `BackwardEnumState<TEnum>(IHandlerContainer)`
-   > Moves the enum state backward to the previous value in the enum sequence.
  - `StringStateKeeper(IHandlerContainer)`
    > Gets the string state keeper instance associated with the handler container.
  - `CreateStringState(IHandlerContainer)`
@@ -2470,6 +2450,18 @@
    > Moves the string state forward to the next state in the sequence.
  - `BackwardStringState(IHandlerContainer)`
    > Moves the string state backward to the previous state in the sequence.
+ - `EnumStateKeeper<TEnum>(IHandlerContainer)`
+   > Gets the enum state keeper for the specified enum type.
+ - `CreateEnumState<TEnum>(IHandlerContainer)`
+   > Creates a new enum state for the current update.
+ - `DeleteEnumState<TEnum>(IHandlerContainer)`
+   > Deletes the enum state for the current update.
+ - `SetEnumState<TEnum>(IHandlerContainer, TEnum)`
+   > Sets the enum state to a specific value for the current update.
+ - `ForwardEnumState<TEnum>(IHandlerContainer)`
+   > Moves the enum state forward to the next value in the enum sequence.
+ - `BackwardEnumState<TEnum>(IHandlerContainer)`
+   > Moves the enum state backward to the previous value in the enum sequence.
 
 ## Class `StateHandlerContainerExtensions`
 
@@ -2488,18 +2480,6 @@
    > Moves the numeric state forward by incrementing the current value.
  - `BackwardNumericState(IHandlerContainer)`
    > Moves the numeric state backward by decrementing the current value.
- - `EnumStateKeeper<TEnum>(IHandlerContainer)`
-   > Gets the enum state keeper for the specified enum type.
- - `CreateEnumState<TEnum>(IHandlerContainer)`
-   > Creates a new enum state for the current update.
- - `DeleteEnumState<TEnum>(IHandlerContainer)`
-   > Deletes the enum state for the current update.
- - `SetEnumState<TEnum>(IHandlerContainer, TEnum)`
-   > Sets the enum state to a specific value for the current update.
- - `ForwardEnumState<TEnum>(IHandlerContainer)`
-   > Moves the enum state forward to the next value in the enum sequence.
- - `BackwardEnumState<TEnum>(IHandlerContainer)`
-   > Moves the enum state backward to the previous value in the enum sequence.
  - `StringStateKeeper(IHandlerContainer)`
    > Gets the string state keeper instance associated with the handler container.
  - `CreateStringState(IHandlerContainer)`
@@ -2512,6 +2492,18 @@
    > Moves the string state forward to the next state in the sequence.
  - `BackwardStringState(IHandlerContainer)`
    > Moves the string state backward to the previous state in the sequence.
+ - `EnumStateKeeper<TEnum>(IHandlerContainer)`
+   > Gets the enum state keeper for the specified enum type.
+ - `CreateEnumState<TEnum>(IHandlerContainer)`
+   > Creates a new enum state for the current update.
+ - `DeleteEnumState<TEnum>(IHandlerContainer)`
+   > Deletes the enum state for the current update.
+ - `SetEnumState<TEnum>(IHandlerContainer, TEnum)`
+   > Sets the enum state to a specific value for the current update.
+ - `ForwardEnumState<TEnum>(IHandlerContainer)`
+   > Moves the enum state forward to the next value in the enum sequence.
+ - `BackwardEnumState<TEnum>(IHandlerContainer)`
+   > Moves the enum state backward to the previous value in the enum sequence.
 
 ## Class `StateHandlerContainerExtensions`
 
@@ -2530,18 +2522,6 @@
    > Moves the numeric state forward by incrementing the current value.
  - `BackwardNumericState(IHandlerContainer)`
    > Moves the numeric state backward by decrementing the current value.
- - `EnumStateKeeper<TEnum>(IHandlerContainer)`
-   > Gets the enum state keeper for the specified enum type.
- - `CreateEnumState<TEnum>(IHandlerContainer)`
-   > Creates a new enum state for the current update.
- - `DeleteEnumState<TEnum>(IHandlerContainer)`
-   > Deletes the enum state for the current update.
- - `SetEnumState<TEnum>(IHandlerContainer, TEnum)`
-   > Sets the enum state to a specific value for the current update.
- - `ForwardEnumState<TEnum>(IHandlerContainer)`
-   > Moves the enum state forward to the next value in the enum sequence.
- - `BackwardEnumState<TEnum>(IHandlerContainer)`
-   > Moves the enum state backward to the previous value in the enum sequence.
  - `StringStateKeeper(IHandlerContainer)`
    > Gets the string state keeper instance associated with the handler container.
  - `CreateStringState(IHandlerContainer)`
@@ -2554,6 +2534,18 @@
    > Moves the string state forward to the next state in the sequence.
  - `BackwardStringState(IHandlerContainer)`
    > Moves the string state backward to the previous state in the sequence.
+ - `EnumStateKeeper<TEnum>(IHandlerContainer)`
+   > Gets the enum state keeper for the specified enum type.
+ - `CreateEnumState<TEnum>(IHandlerContainer)`
+   > Creates a new enum state for the current update.
+ - `DeleteEnumState<TEnum>(IHandlerContainer)`
+   > Deletes the enum state for the current update.
+ - `SetEnumState<TEnum>(IHandlerContainer, TEnum)`
+   > Sets the enum state to a specific value for the current update.
+ - `ForwardEnumState<TEnum>(IHandlerContainer)`
+   > Moves the enum state forward to the next value in the enum sequence.
+ - `BackwardEnumState<TEnum>(IHandlerContainer)`
+   > Moves the enum state backward to the previous value in the enum sequence.
 
 ## Class `StringStateKeeper`
 
