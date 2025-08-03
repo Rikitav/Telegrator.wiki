@@ -715,21 +715,21 @@ Filters messages that contain mentions.
 [Mentioned]
 public class MentionHandler : MessageHandler
 {
-    // Handles any message with mentions
+    // Handles any message with mentions of this bot
 }
 
 [MessageHandler]
-[Mentioned("@mybot")]
+[Mentioned("rikitav")]
 public class BotMentionHandler : MessageHandler
 {
-    // Handles messages mentioning "@mybot"
+    // Handles messages mentioning "@rikitav"
 }
 
 [MessageHandler]
-[Mentioned("@mybot", 0)]
+[Mentioned("rikitav", 0)]
 public class BotMentionAtStartHandler : MessageHandler
 {
-    // Handles messages mentioning "@mybot" at position 0
+    // Handles messages mentioning "@rikitav" in the start of the message
 }
 ```
 
@@ -832,15 +832,3 @@ public class NameInputHandler : MessageHandler
     // Handles name input in form wizard
 }
 ```
-
-### Forum-specific handler:
-```csharp
-[MessageHandler]
-[ChatIsForum]
-[IsTopicMessageMessage]
-[FromUser("Moderator")]
-public class ModeratorHandler : MessageHandler
-{
-    // Handles moderator actions in forum topics
-}
-``` 
