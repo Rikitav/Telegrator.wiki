@@ -18,7 +18,7 @@ This guide will walk you through the core concepts and advanced features of **Te
   - [4.1. Advanced Filters](#41-advanced-filters)
   - [4.2. Awaiting Mechanism](#42-awaiting-mechanism)
   - [4.3. Branching Handlers](#43-branching-handlers)
-  - [4.4. Concurrency Control](#44-concurrency-control)
+  - [4.4. Advanced Hosting Integration](#44-advanced-hosting-integration)
 - [5. Advanced Topics](#5-advanced-topics)
   - [5.1. Aspects & Cross-Cutting Concerns](#51-aspects--cross-cutting-concerns)
   - [5.2. Custom Extensions](#52-custom-extensions)
@@ -34,6 +34,7 @@ This guide will walk you through the core concepts and advanced features of **Te
   - [7.2. Testing Strategies](#72-testing-strategies)
   - [7.3. Common Patterns](#73-common-patterns)
   - [7.4. Performance Tips](#74-performance-tips)
+  - [7.5. Logging System](#75-logging-system)
 - [8. FAQ & Troubleshooting](#8-faq--troubleshooting)
   - [8.1. Common Issues](#81-common-issues)
   - [8.2. Debugging Guide](#82-debugging-guide)
@@ -277,55 +278,110 @@ Telegrator is built around several core ideas:
 
 #### Implicit Handlers from Methods
 
-You can create handlers directly from methods, similar to regular handler classes, by adding attributes and using container extension methods:
+You can create handlers directly from methods without defining full handler classes. This is useful for simple handlers or quick prototyping:
 
 ```csharp
-[MessageHandler, TextEquals("Hello", StringComparison.InvariantCultureIgnoreCase)]
-private static async Task<Result> HelloWorld(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+// Simple echo handler
+[MessageHandler]
+[TextStartsWith("/", Modifiers = FilterModifier.Not)]
+private static async Task<Result> EchoHandler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
-    await container.Reply("Hello, World!", cancellationToken: cancellationToken);
+    await container.Reply($"You said: \"{container.Input.Text}\"", cancellationToken: cancellationToken);
     return Result.Ok();
 }
 
-// Register the method as a handler
-builder.Handlers.AddMethod<Message>(HelloWorld);
+// Command handler with inline keyboard
+[CommandHandler]
+[CommandAllias("menu")]
+private static async Task<Result> MenuHandler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+{
+    var keyboard = new InlineKeyboardMarkup(new[]
+    {
+        InlineKeyboardButton.WithCallbackData("Option 1", "option1"),
+        InlineKeyboardButton.WithCallbackData("Option 2", "option2")
+    });
+
+    await container.Reply("Choose an option:", replyMarkup: keyboard, cancellationToken: cancellationToken);
+    return Result.Ok();
+}
+
+// Callback query handler
+[CallbackQueryHandler]
+[CallbackData("option1")]
+private static async Task<Result> Option1Handler(IAbstractHandlerContainer<CallbackQuery> container, CancellationToken cancellationToken)
+{
+    await container.AnswerCallbackQuery("You selected Option 1!", cancellationToken: cancellationToken);
+    await container.EditMessage("You selected Option 1!");
+    return Result.Ok();
+}
+
+// Register all methods as handlers
+builder.Handlers.AddMethod<Message>(EchoHandler);
+builder.Handlers.AddMethod<Message>(MenuHandler);
+builder.Handlers.AddMethod<CallbackQuery>(Option1Handler);
 ```
 
-**Key Features:**
-- **Method Signature**: Must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
-- **Attributes**: Apply the same filter attributes as regular handlers
-- **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
-- **Registration**: Use `AddMethod<T>()` to register the method as a handler
-
-**Example with State Management:**
+**Advanced Example with State Management:**
 ```csharp
-[MessageHandler]
-[EnumState<QuizState>(QuizState.Q1)]
-private static async Task<Result> Question1Handler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+public enum UserState
 {
-    var answer = container.Input.Text?.ToLower();
-    
-    if (answer == "paris")
+    Start = SpecialState.NoState,
+    WaitingForName,
+    WaitingForAge
+}
+
+// Start conversation
+[CommandHandler]
+[CommandAllias("register")]
+[EnumState<UserState>(UserState.Start)]
+private static async Task<Result> StartRegistration(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+{
+    container.ForwardEnumState<UserState>();
+    await container.Reply("Please enter your name:", cancellationToken: cancellationToken);
+    return Result.Ok();
+}
+
+// Handle name input
+[MessageHandler]
+[EnumState<UserState>(UserState.WaitingForName)]
+private static async Task<Result> HandleName(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+{
+    var name = container.Input.Text;
+    container.ForwardEnumState<UserState>();
+    await container.Reply($"Hello {name}! Please enter your age:", cancellationToken: cancellationToken);
+    return Result.Ok();
+}
+
+// Handle age input
+[MessageHandler]
+[EnumState<UserState>(UserState.WaitingForAge)]
+private static async Task<Result> HandleAge(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+{
+    if (int.TryParse(container.Input.Text, out int age))
     {
-        container.ForwardEnumState<QuizState>();
-        await container.Reply("Correct! Question 2: What is 2 + 2?", cancellationToken: cancellationToken);
+        container.DeleteEnumState<UserState>();
+        await container.Reply($"Registration complete! Name: {name}, Age: {age}", cancellationToken: cancellationToken);
     }
     else
     {
-        await container.Reply("Wrong answer. Try again!", cancellationToken: cancellationToken);
+        await container.Reply("Please enter a valid age (number):", cancellationToken: cancellationToken);
     }
-    
     return Result.Ok();
 }
 
-builder.Handlers.AddMethod<Message>(Question1Handler);
+// Register state management handlers
+builder.Handlers.AddMethod<Message>(StartRegistration);
+builder.Handlers.AddMethod<Message>(HandleName);
+builder.Handlers.AddMethod<Message>(HandleAge);
 ```
 
-**Benefits:**
-- **Simplicity**: Quick handler creation without full class definition
-- **Reusability**: Methods can be shared and reused
-- **Consistency**: Same attributes and patterns as regular handlers
-- **Flexibility**: Can be used for simple one-off handlers or complex logic
+> **How is it working?**
+> 1. **Method Signature**: Methods must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
+> 2. **Attributes**: Apply the same filter attributes as regular handlers (`[MessageHandler]`, `[CommandHandler]`, etc.)
+> 3. **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
+> 4. **Registration**: Use `AddMethod<T>()` to register methods as handlers
+> 5. **State Management**: Same state management patterns as regular handlers
+> 6. **Flexibility**: Can be used for simple handlers or complex multi-step conversations
 
 ### 3.2. Filter System
 
@@ -610,6 +666,75 @@ public class AskHandler : CommandHandler
 > 4. **Context Preservation**: The original handler context is maintained during the awaiting process.
 
 ### 4.3. Branching Handlers
+
+For complex scenarios where a single handler needs to handle multiple different update types or conditions, you can use `BranchingUpdateHandler` to create handlers with multiple entry points.
+
+**Example:**
+```csharp
+[MessageHandler]
+public class ComplexHandler : BranchingMessageHandler
+{
+    [TextContains("hello")]
+    public async Task<Result> HandleGreeting(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("Hello there!");
+        return Result.Ok();
+    }
+
+    [TextContains("help")]
+    public async Task<Result> HandleHelp(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("How can I help you?");
+        return Result.Ok();
+    }
+
+    [FromUser("John")]
+    public async Task<Result> HandleAdmin(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("Admin command received!");
+        return Result.Ok();
+    }
+}
+```
+
+**Branching Command Handler:**
+```csharp
+[CommandHandler]
+public class SettingsHandler : BranchingCommandHandler
+{
+    [CommandAllias("settings")]
+    public async Task<Result> ShowSettings(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        await Reply("Settings menu:");
+        // Show settings options
+        return Result.Ok();
+    }
+
+    [CommandAllias("settings", "language")]
+    public async Task<Result> SetLanguage(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        var language = Arguments.FirstOrDefault();
+        await Reply($"Language set to: {language}");
+        return Result.Ok();
+    }
+
+    [CommandAllias("settings", "theme")]
+    public async Task<Result> SetTheme(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    {
+        var theme = Arguments.FirstOrDefault();
+        await Reply($"Theme set to: {theme}");
+        return Result.Ok();
+    }
+}
+```
+
+> **How is it working?**
+> 1. **Multiple Entry Points**: Each method with filters becomes a separate handler entry point.
+> 2. **Individual Filtering**: Each method can have its own set of filters and conditions.
+> 3. **Shared Context**: All methods share the same handler instance and context.
+> 4. **Automatic Registration**: Each method is automatically registered as a separate handler.
+> 5. **Command Arguments**: In `BranchingCommandHandler`, you can access command arguments via the `Arguments` property.
+> 6. **Flexible Routing**: Perfect for complex bots with many related commands or message patterns.
 
 You can extend Telegrator by creating custom filters, attributes, and state keepers.
 
@@ -1534,6 +1659,8 @@ bot.StartReceiving();
 > 4. **Handler Types**: Supports all handler types: `MessageHandler`, `CommandHandler`, `CallbackQueryHandler`, etc.
 
 ### 4.5. Hosting Integration
+
+**Note:** For automatic handler discovery, you can use `bot.Handlers.CollectHandlersDomainWide()` instead of manually adding each handler with `AddHandler<T>()`. This automatically discovers and registers all handlers in the current assembly.
 Telegrator provides seamless integration with .NET's generic host through the `Telegrator.Hosting` package, making it easy to build production-ready bot applications.
 
 **Installation:**
@@ -2226,6 +2353,7 @@ var bot = new TelegratorClient("<BOT_TOKEN>");
 All logging methods support simple message logging:
 
 ```csharp
+// In your handlers or aspects
 Alligator.LogInformation("Handler executed");
 Alligator.LogError("Something went wrong", exception);
 Alligator.LogWarning("User exceeded rate limit");
@@ -2279,6 +2407,8 @@ Alligator.LogWarning("User exceeded rate limit");
 - `Responce()` sends a new message to the chat (without reply markup)
 - Both methods are available in `MessageHandler` and `CallbackQueryHandler`
 
+**Note:** `Responce()` has a typo in the name but is intentionally kept for backward compatibility. Both methods serve different purposes in message handling.
+
 ### 8.6. Q: How do I implement webhook hosting?
 - Use `Telegrator.Hosting.Web` package
 - Configure `TelegramBotWebOptions` with your bot token and webhook URL
@@ -2293,6 +2423,74 @@ Alligator.LogWarning("User exceeded rate limit");
 - **Combined approach**: Use both methods together
 
 This allows you to implement cross-cutting concerns without modifying handler business logic.
+
+### 8.8. Q: Can I stop handler execution from an aspect?
+**A:** Yes! Return `Result.Fault()` from a pre-execution processor to stop handler execution. Return `Result.Ok()` to continue.
+
+### 8.9. Q: What's the execution order of aspects?
+**A:** Aspects execute in the following order:
+1. Pre-execution aspects (self-processing first, then typed)
+2. Handler main execution
+3. Post-execution aspects (self-processing first, then typed)
+
+### 8.10. Q: How do I create reusable aspects for multiple handlers?
+**A:** Create external processor classes that implement `IPreProcessor` or `IPostProcessor`, then apply them using `[BeforeExecution<T>]` or `[AfterExecution<T>]` attributes. This allows you to share the same aspect logic across multiple handlers.
+
+### 8.11. Q: Can I create handlers from methods instead of full classes?
+**A:** Yes! You can create implicit handlers from methods using the same attributes and patterns as regular handlers:
+
+```csharp
+[MessageHandler, TextEquals("Hello", StringComparison.InvariantCultureIgnoreCase)]
+private static async Task<Result> HelloWorld(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+{
+    await container.Reply("Hello, World!", cancellationToken: cancellationToken);
+    return Result.Ok();
+}
+
+// Register the method as a handler
+builder.Handlers.AddMethod<Message>(HelloWorld);
+```
+
+**Key Points:**
+- **Method Signature**: Must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
+- **Attributes**: Apply the same filter attributes as regular handlers
+- **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
+- **Registration**: Use `AddMethod<T>()` to register methods as handlers
+- **Benefits**: Quick prototyping, simple handlers, and code reuse
+
+This approach is perfect for simple handlers or when you want to avoid creating full handler classes.
+
+### 8.12. Q: Can I access DI container and configuration in filters?
+**A:** Yes! When using Telegrator.Hosting, you can access the DI container and configuration in custom filters by casting `context.BotInfo` to `HostedTelegramBotInfo`:
+
+```csharp
+public class DatabaseUserFilterAttribute : FilterAnnotation<Message>
+{
+    public override bool CanPass(FilterExecutionContext<Message> context)
+    {
+        // Cast to HostedTelegramBotInfo to access services
+        if (context.BotInfo is not HostedTelegramBotInfo botInfo)
+            return false;
+
+        // Access DI container
+        var dbContext = botInfo.Services.GetRequiredService<UsersDbContext>();
+        var configuration = botInfo.Services.GetRequiredService<IConfiguration>();
+        
+        // Use services in filter logic
+        var user = dbContext.Users.FirstOrDefault(u => u.TelegramId == context.Input.From?.Id);
+        return user?.IsActive == true;
+    }
+}
+```
+
+**Key Points:**
+- **Hosting Only**: This feature is only available when using `Telegrator.Hosting`
+- **Type Casting**: Cast `context.BotInfo` to `HostedTelegramBotInfo`
+- **Service Access**: Use `botInfo.Services.GetRequiredService<T>()` to access DI services
+- **Configuration Access**: Use `botInfo.Services.GetRequiredService<IConfiguration>()` for settings
+- **Null Safety**: Always check if the cast is successful before using services
+
+This allows you to create powerful filters that integrate with your application's database, configuration, and other services.
 
 ### 8.8. Q: Can I stop handler execution from an aspect?
 **A:** Yes! Return `Result.Fault()` from a pre-execution processor to stop handler execution. Return `Result.Ok()` to continue.
