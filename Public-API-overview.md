@@ -4,6 +4,28 @@
 
 # Telegrator
 
+## Class `AbstractHandlerContainerExtensions`
+
+> Provides usefull helper methods for abstract handler containers
+
+**Methods:**
+ - `React(IAbstractHandlerContainer<Message>, ReactionType, Boolean, CancellationToken)`
+   > Changes bot's reaction to message
+ - `React(IAbstractHandlerContainer<Message>, IEnumerable<ReactionType>, Boolean, CancellationToken)`
+   > Changes bot's reaction to message
+ - `Reply(IAbstractHandlerContainer<Message>, String, ParseMode, ReplyMarkup, LinkPreviewOptions, Nullable<Int32>, IEnumerable<MessageEntity>, Boolean, Boolean, String, String, Boolean, Nullable<Int32>, SuggestedPostParameters, CancellationToken)`
+   > Sends a reply message to the current message.
+ - `Responce(IAbstractHandlerContainer<Message>, String, ParseMode, ReplyParameters, ReplyMarkup, LinkPreviewOptions, Nullable<Int32>, IEnumerable<MessageEntity>, Boolean, Boolean, String, String, Boolean, Nullable<Int32>, SuggestedPostParameters, CancellationToken)`
+   > Sends a response message to the current chat.
+ - `Responce(IAbstractHandlerContainer<CallbackQuery>, String, ParseMode, ReplyParameters, ReplyMarkup, LinkPreviewOptions, Nullable<Int32>, IEnumerable<MessageEntity>, Boolean, Boolean, String, String, Boolean, Nullable<Int32>, SuggestedPostParameters, CancellationToken)`
+   > Responnces to message that this CallbackQuery was originated from
+ - `EditMessage(IAbstractHandlerContainer<CallbackQuery>, String, ParseMode, InlineKeyboardMarkup, IEnumerable<MessageEntity>, LinkPreviewOptions, CancellationToken)`
+   > Edits message text that this CallbackQuery was originated from
+ - `AnswerCallbackQuery(IAbstractHandlerContainer<CallbackQuery>, String, Boolean, String, Int32, CancellationToken)`
+   > Use this method to send answers to callback queries sent from inline keyboards. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert
+ - `AnswerInlineQuery(IAbstractHandlerContainer<InlineQuery>, IEnumerable<InlineQueryResult>, Nullable<Int32>, Boolean, String, InlineQueryResultsButton, CancellationToken)`
+   > Answers inline query
+
 ## Class `AwaiterHandlerBuilderExtensions`
 
 > Extensions methods for Awaiter Handler Builders
@@ -56,8 +78,6 @@
    > Creates a from an according to a specified key selector function.
  - `ForEach<TValue>(IEnumerable<TValue>, Action<TValue>)`
    > Enumerates objects in a and executes an on each one
- - `WhereCast<TResult>(IEnumerable)`
-   > Creates a new with the elements of the that were successfully cast to the
  - `Set<TKey, TValue>(IDictionary<TKey, TValue>, TKey, TValue)`
    > Sets the value of a key in a dictionary, or if the key does not exist, adds it
  - `Set<TKey, TValue>(IDictionary<TKey, TValue>, TKey, TValue, TValue)`
@@ -68,17 +88,6 @@
    > Return the random object from
  - `Union<TSource>(IList<TSource>, IEnumerable<TSource>)`
    > Adds a range of elements to collection if they dont already exist using default equality comparer
-
-## Enum `DebugLevel`
-
-> Levels of debug writing
-
-**Values:**
-- `None` — None to write
-- `Filters` — Write debug messages from filters execution
-- `Providers` — Write debug messages from handlers providers execution
-- `Router` — Write debug messages from update router's execution
-- `HandlersPool` — Write debug messages from handlers pool execution
 
 ## Enum `DiceType`
 
@@ -175,6 +184,8 @@
    > Creates a handler builder for message updates.
  - `CreateCallbackQuery(IHandlersCollection)`
    > Creates a handler builder for callback query updates.
+ - `AddMethod<TUpdate>(IHandlersCollection, AbstractHandlerAction<TUpdate>)`
+   > Creates implicit handler from method
 
 ## Class `HandlersProviderExtensions`
 
@@ -192,32 +203,6 @@
 - `UpdateRouter`
    > Gets the update router for handling incoming updates.
 
-## Class `LeveledDebug`
-
-> Telegrator's Debug logger helper
-
-**Properties:**
-- `IndentFlags`
-   > Gets or sets flags of what debug messages to write
-
-**Methods:**
- - `RouterWriteLine(String)`
-   > Writes debug message if Indent level has Router flag
- - `RouterWriteLine(String)`
-   > Writes debug message if Indent level has Router flag
- - `ProviderWriteLine(String)`
-   > Writes debug message if Indent level has Providers flag
- - `ProviderWriteLine(String)`
-   > Writes debug message if Indent level has Providers flag
- - `FilterWriteLine(String)`
-   > Writes debug message if Indent level has Filters flag
- - `FilterWriteLine(String)`
-   > Writes debug message if Indent level has Filters flag
- - `PoolWriteLine(String)`
-   > Writes debug message if Indent level has Pool flag
- - `PoolWriteLine(String)`
-   > Writes debug message if Indent level has Pool flag
-
 ## Class `MessageExtensions`
 
 > Provides usefull helper methods for messages
@@ -225,6 +210,12 @@
 **Methods:**
  - `SubstringEntity(Message, MessageEntity)`
    > Substrings entity content from text
+ - `IsCommand(Message, String)`
+   > Checkes if sent contains command. Automatically cuts bot name from it
+ - `SplitArgs(Message)`
+   > Split message text into arguments, ignoring command instance. Splits by space character
+ - `TrySplitArgs(Message)`
+   > Tries to split message text into arguments, ignoring command instance. Splits by space character. Exception-free version of
 
 ## Class `NotFilterTypeException`
 
@@ -259,22 +250,32 @@
    > Checks if is an implementation of class or its descendants
  - `HasParameterlessCtor(Type)`
    > Checks if has a parameterless constructor
- - `InvokeMethod(Object, String)`
-   > Invokes a "" method of an object
- - `InvokeMethod(MethodInfo, Object)`
-   > Invokes a method of
- - `InvokeStaticMethod(MethodInfo)`
-   > Invokes a static method of
- - `InvokeStaticMethod<T>(Object, String)`
-   > Invokes a static "" method of an object
- - `InvokeGenericMethod(MethodInfo, Object)`
-   > Invokes a generic method of with generic types in
- - `InvokeGenericMethod<T>(Object, String)`
-   > Invokes a generic method with generic types in
- - `HasPublicProperties(Object)`
+ - `HasPublicProperties(Type)`
    > Checks is has public properties
  - `IsAssignableToGenericType(Type, Type)`
    > Determines whether an instance of a specified type can be assigned to an instance of the current type
+
+## Class `Result`
+
+> Represents handler results, allowing to communicate with router and control aspect execution
+
+**Properties:**
+- `Positive`
+   > Is result positive
+- `RouteNext`
+   > Should router search for next matching handler
+- `NextType`
+   > Exact type that router should search
+
+**Methods:**
+ - `Ok()`
+   > Represents 'success' Inside - let handler's main block be executedInside - tells that he can stop describing, as needed handler was foundInside - let continue describing
+ - `Fault()`
+   > Represents 'fault' or 'error'. Use cases: Inside - interupts execution of handler, main block and wont be executedInside - interupts 's describing sequence
+ - `Next()`
+   > Represents 'continue'. Use cases: Inside - let continue describingInside - Tells to continue describing handlers
+ - `Next<T>()`
+   > Represents 'chain'. Use cases: Inside - Tells to continue describing handlers and execute only handlers of exact type
 
 ## Class `StringExtensions`
 
@@ -305,6 +306,8 @@
    > Initializes a new instance of the class with a bot token.
  - `TelegratorClient(TelegramBotClientOptions, HttpClient, CancellationToken)`
    > Initializes a new instance of the class with bot options.
+ - `TelegratorClient(TelegramBotClientOptions, TelegratorOptions, HttpClient, CancellationToken)`
+   > Initializes a new instance of the class with bot options and Telegrator options.
 
 **Properties:**
 - `Options`
@@ -329,17 +332,13 @@
 
 
 **Properties:**
-- `ExecuteOnlyFirstFoundHanlder`
-
 - `MaximumParallelWorkingHandlers`
 
 - `ExclusiveAwaitingHandlerRouting`
 
-- `GlobalCancellationToken`
-
-- `DescendDescriptorIndex`
-
 - `ExceptIntersectingCommandAliases`
+
+- `GlobalCancellationToken`
 
 
 ## Class `UpdateExtensions`
@@ -373,6 +372,46 @@
    > Returns an update object corresponding to the .
 
 # Annotations
+
+## Class `ArgumentContainsAttribute`
+
+> Attribute for filtering messages where a command argument contains the specified content.
+
+**Constructors:**
+ - `ArgumentContainsAttribute(String, StringComparison, Int32)`
+   > Attribute for filtering messages where a command argument contains the specified content.
+
+## Class `ArgumentEndsWithAttribute`
+
+> Attribute for filtering messages where a command argument ends with the specified content.
+
+**Constructors:**
+ - `ArgumentEndsWithAttribute(String, StringComparison, Int32)`
+   > Attribute for filtering messages where a command argument ends with the specified content.
+
+## Class `ArgumentEqualsAttribute`
+
+> Attribute for filtering messages where a command argument equals the specified content.
+
+**Constructors:**
+ - `ArgumentEqualsAttribute(String, StringComparison, Int32)`
+   > Attribute for filtering messages where a command argument equals the specified content.
+
+## Class `ArgumentRegexAttribute`
+
+> Attribute for filtering messages where a command argument matches a regular expression pattern.
+
+**Constructors:**
+ - `ArgumentRegexAttribute(String, RegexOptions, TimeSpan, Int32)`
+   > Attribute for filtering messages where a command argument matches a regular expression pattern.
+
+## Class `ArgumentStartsWithAttribute`
+
+> Attribute for filtering messages where a command argument starts with the specified content.
+
+**Constructors:**
+ - `ArgumentStartsWithAttribute(String, StringComparison, Int32)`
+   > Attribute for filtering messages where a command argument starts with the specified content.
 
 ## Class `CallbackDataAttribute`
 
@@ -732,14 +771,6 @@
  - `TextStartsWithAttribute(String, StringComparison)`
    > Attribute for filtering messages where the text starts with the specified content.
 
-## Class `WelcomeAttribute`
-
-> Attribute for filtering message with command "start" in bot's private chats. Allows handlers to respond to "welcome" bot commands.
-
-**Constructors:**
- - `WelcomeAttribute(Boolean)`
-   > Creates new instance of
-
 # Annotations.StateKeeping
 
 ## Class `EnumStateAttribute<TEnum>`
@@ -793,6 +824,58 @@
  - `StringStateAttribute(String)`
    > Initializes the attribute with a specific state and the default sender ID resolver.
 
+# Annotations.Targetted
+
+## Class `WelcomeAttribute`
+
+> Attribute for filtering message with command "start" in bot's private chats. Allows handlers to respond to "welcome" bot commands.
+
+**Constructors:**
+ - `WelcomeAttribute(Boolean)`
+   > Creates new instance of
+
+# Aspects
+
+## Class `AfterExecutionAttribute<T>`
+
+> Attribute that specifies a post-execution processor to be executed after the handler. The processor type must implement interface.
+
+**Constructors:**
+ - `AfterExecutionAttribute<T>()`
+
+
+**Properties:**
+- `ProcessorType`
+   > Gets the type of the post-processor.
+
+## Class `BeforeExecutionAttribute<T>`
+
+> Attribute that specifies a pre-execution processor to be executed before the handler. The processor type must implement interface.
+
+**Constructors:**
+ - `BeforeExecutionAttribute<T>()`
+
+
+**Properties:**
+- `ProcessorType`
+   > Gets the type of the pre-processor.
+
+## Interface `IPostProcessor`
+
+> Interface for post-execution processors that are executed after handler execution. Implement this interface to add cross-cutting concerns like logging, cleanup, or metrics collection.
+
+**Methods:**
+ - `AfterExecution(IHandlerContainer, CancellationToken)`
+   > Executes after the handler's main execution logic.
+
+## Interface `IPreProcessor`
+
+> Interface for pre-execution processors that are executed before handler execution. Implement this interface to add cross-cutting concerns like validation, logging, or authorization.
+
+**Methods:**
+ - `BeforeExecution(IHandlerContainer, CancellationToken)`
+   > Executes before the handler's main execution logic.
+
 # Attributes
 
 ## Class `DontCollectAttribute`
@@ -834,7 +917,7 @@
 
 ## Class `MightAwaitAttribute`
 
-> Attribute that says if this handler cn await some of await types, that is not listed by its handler base
+> Attribute that says if this handler can await some of await types, that is not listed by its handler base. Used for automatic collecting allowed to receiving 's. If you don't use it, you won't be able to await the updates inside handler.
 
 **Constructors:**
  - `MightAwaitAttribute()`
@@ -927,6 +1010,8 @@
    > Gets or sets importance of this in same pool
 - `Priority`
    > Gets or sets priority of this in same type handlers pool
+- `FormReport`
+   > Gets or sets a value indicating whether to form a fallback report.
 
 **Methods:**
  - `GetIndexer()`
@@ -949,18 +1034,14 @@
 > Interface for configuring Telegram bot behavior and execution settings. Controls various aspects of bot operation including concurrency, routing, collecting, and execution policies.
 
 **Properties:**
-- `ExecuteOnlyFirstFoundHanlder`
-   > Gets or sets a value indicating whether only the first found handler should be executed for each update.
 - `MaximumParallelWorkingHandlers`
    > Gets or sets the maximum number of parallel working handlers. Null means no limit.
 - `ExclusiveAwaitingHandlerRouting`
    > Gets or sets a value indicating whether awaiting handlers should be routed separately from regular handlers.
-- `GlobalCancellationToken`
-   > Gets or sets the global cancellation token for all bot operations.
-- `DescendDescriptorIndex`
-   > Gets or sets a value indicating whether to descend the indexr of handler's index on register. ('false' by default)
 - `ExceptIntersectingCommandAliases`
    > Gets or sets a value indicating whether to exclude intersecting command aliases.
+- `GlobalCancellationToken`
+   > Gets or sets the global cancellation token for all bot operations.
 
 # Filters
 
@@ -987,6 +1068,52 @@
 **Methods:**
  - `CanPass(FilterExecutionContext<T>)`
 
+
+## Class `ArgumentContainsFilter`
+
+> Filter that checks if a command argument contains a specified content.
+
+**Constructors:**
+ - `ArgumentContainsFilter(String, StringComparison, Int32)`
+   > Filter that checks if a command argument contains a specified content.
+
+## Class `ArgumentEndsWithFilter`
+
+> Filter that checks if a command argument ends with a specified content.
+
+**Constructors:**
+ - `ArgumentEndsWithFilter(String, StringComparison, Int32)`
+   > Filter that checks if a command argument ends with a specified content.
+
+## Class `ArgumentEqualsFilter`
+
+> Filter that checks if a command argument equals a specified content.
+
+**Constructors:**
+ - `ArgumentEqualsFilter(String, StringComparison, Int32)`
+   > Filter that checks if a command argument equals a specified content.
+
+## Class `ArgumentRegexFilter`
+
+> Filter that checks if a command argument matches a regular expression pattern.
+
+**Constructors:**
+ - `ArgumentRegexFilter(Regex, Int32)`
+   > Filter that checks if a command argument matches a regular expression pattern.
+ - `ArgumentRegexFilter(String, RegexOptions, TimeSpan, Int32)`
+   > Initializes a new instance of with a regex pattern.
+
+**Properties:**
+- `Match`
+   > Gets the match found by the regex.
+
+## Class `ArgumentStartsWithFilter`
+
+> Filter that checks if a command argument starts with a specified content.
+
+**Constructors:**
+ - `ArgumentStartsWithFilter(String, StringComparison, Int32)`
+   > Filter that checks if a command argument starts with a specified content.
 
 ## Class `CallbackDataFilter`
 
@@ -1038,6 +1165,14 @@
  - `CanPass(FilterExecutionContext<Message>)`
    > Checks if the received command matches any of the specified aliases. This filter requires a to be applied first to extract the command from the message.
 
+## Class `CommandArgumentFilterBase`
+
+> Abstract base class for filters that operate on command arguments. Provides functionality to extract and validate command arguments from message text.
+
+**Methods:**
+ - `CanPass(FilterExecutionContext<Message>)`
+   > Determines whether the filter can pass by extracting the command argument and validating it.
+
 ## Class `DiceThrowedFilter`
 
 > Filters messages by dice throw value and optionally by dice type.
@@ -1085,9 +1220,13 @@
    > Creates a filter that always passes.
  - `Not()`
    > Creates a filter that inverts the result of this filter.
+ - `Not<Q>(IFilter<Q>)`
+   > Creates a filter that inverts the result of this filter.
  - `And(IFilter<T>)`
    > Creates a filter that passes only if both this and the specified filter pass.
  - `Or(IFilter<T>)`
+   > Creates a filter that passes if either this or the specified filter pass.
+ - `Or<Q>(IFilter<Q>, IFilter<Q>)`
    > Creates a filter that passes if either this or the specified filter pass.
  - `CanPass(FilterExecutionContext<T>)`
    > Determines whether the filter can pass for the given context.
@@ -1502,17 +1641,35 @@
 
 > Represents a compiled filter that applies a set of filters to an anonymous target type.
 
+**Properties:**
+- `Name`
+   > Gets the name of this compiled filter.
+
 **Methods:**
- - `Compile<T>(IList<IFilter<T>>, Func<Update, Object>)`
+ - `Compile<T>(IEnumerable<IFilter<T>>, Func<Update, Object>)`
    > Compiles a set of filters into an for a specific target type.
+ - `Compile<T>(String, IEnumerable<IFilter<T>>, Func<Update, Object>)`
+   > Compiles a set of filters into an for a specific target type with a custom name.
+ - `CanPass(FilterExecutionContext<Update>)`
+
 
 ## Class `AnonymousTypeFilter`
 
 > Represents a filter that applies a filter action to an anonymous target type extracted from an update.
 
+**Constructors:**
+ - `AnonymousTypeFilter(String, Func<Update, Object>, Func<FilterExecutionContext<Update>, Object, Boolean>)`
+   > Initializes a new instance of the class.
+
+**Properties:**
+- `Name`
+   > Gets the name of this filter.
+
 **Methods:**
  - `Compile<T>(IFilter<T>, Func<Update, T>)`
    > Compiles a filter for a specific target type.
+ - `Compile<T>(String, IFilter<T>, Func<Update, T>)`
+   > Compiles a filter for a specific target type with a custom name.
  - `CanPass(FilterExecutionContext<Update>)`
    > Determines whether the filter can pass for the given context by extracting the filtering target and applying the filter action.
 
@@ -1520,9 +1677,17 @@
 
 > Represents a filter that composes multiple filters and passes only if all of them pass.
 
+**Constructors:**
+ - `CompiledFilter<T>()`
+   > Initializes a new instance of the class.
+ - `CompiledFilter<T>(String, )`
+   > Initializes a new instance of the class with a custom name.
+
+**Properties:**
+- `Name`
+   > Gets the name of this compiled filter.
+
 **Methods:**
- - `Compile()`
-   > Compiles multiple filters into a .
  - `CanPass(FilterExecutionContext<T>)`
    > Determines whether all composed filters pass for the given context.
 
@@ -1600,6 +1765,14 @@
 - `Filters`
    > Gets the array of joined filters.
 
+## Interface `INamedFilter`
+
+> Interface for filters that have a name for identification and debugging purposes.
+
+**Properties:**
+- `Name`
+   > Gets the name of the filter.
+
 # Handlers
 
 ## Class `AbstractHandlerContainer<TUpdate>`
@@ -1607,8 +1780,10 @@
 > Container class that holds the context and data for handler execution. Provides access to the update, client, filters, and other execution context.
 
 **Constructors:**
- - `AbstractHandlerContainer<TUpdate>(IAwaitingProvider, DescribedHandlerInfo)`
-   > Initializes a new instance of the class.
+ - `AbstractHandlerContainer<TUpdate>(DescribedHandlerInfo)`
+   > Initializes new instance of
+ - `AbstractHandlerContainer<TUpdate>(TUpdate, Update, ITelegramBotClient, Dictionary<String, Object>, CompletedFiltersList, IAwaitingProvider)`
+   > Initializes new instance of
 
 **Properties:**
 - `ActualUpdate`
@@ -1623,6 +1798,12 @@
 
 - `AwaitingProvider`
 
+
+**Methods:**
+ - `CreateChild<QUpdate>()`
+   > Creates new container of specific update type from thos contatiner
+ - `From<QUpdate>(IAbstractHandlerContainer<QUpdate>)`
+   > Creates new container of specific update type from existing container
 
 ## Class `AnyUpdateHandler`
 
@@ -1679,6 +1860,8 @@
 **Properties:**
 - `ReceivedCommand`
    > Gets the command that was extracted from the message (without the '/' prefix and bot username).
+- `Arguments`
+   > Message text splited by space characters
 
 **Methods:**
  - `CanPass(FilterExecutionContext<Update>)`
@@ -1691,6 +1874,30 @@
 **Properties:**
 - `ActualUpdate`
    > Gets the actual update object of type .
+
+## Class `InlineQueryHandler`
+
+> Abstract base class for handlers that process inline queries. IMPORTANT! You can have only ONE instance of this handler.
+
+**Methods:**
+ - `Execute(IAbstractHandlerContainer<Update>, CancellationToken)`
+
+ - `Requested(IAbstractHandlerContainer<InlineQuery>, CancellationToken)`
+   > Executes handler logic if received update is
+ - `Chosen(IAbstractHandlerContainer<ChosenInlineResult>, CancellationToken)`
+   > Executes handler logic if received update is
+
+## Class `InlineQueryHandlerAttribute`
+
+> Attribute that marks a handler to process inline queries. IMPORTANT! You can have only ONE instance of this handler.
+
+**Constructors:**
+ - `InlineQueryHandlerAttribute(Int32)`
+   > Attribute that marks a handler to process inline queries. IMPORTANT! You can have only ONE instance of this handler.
+
+**Methods:**
+ - `CanPass(FilterExecutionContext<Update>)`
+
 
 ## Class `MessageHandler`
 
@@ -1853,7 +2060,7 @@
 > Abstract handler for Telegram updates of type .
 
 **Methods:**
- - `CreateContainer(IAwaitingProvider, DescribedHandlerInfo)`
+ - `CreateContainer(DescribedHandlerInfo)`
    > Creates a handler container for the specified awaiting provider and handler info.
  - `Execute(IAbstractHandlerContainer<TUpdate>, CancellationToken)`
    > Abstract method to execute the update handling logic.
@@ -1865,7 +2072,7 @@
 **Methods:**
  - `DescribeHandlers()`
    > Describes all handler branches in this class.
- - `CreateContainer(IAwaitingProvider, DescribedHandlerInfo)`
+ - `CreateContainer(DescribedHandlerInfo)`
    > Creates a handler container for this branching handler.
  - `Execute(IAbstractHandlerContainer<TUpdate>, CancellationToken)`
    > Executes the current branch method.
@@ -1890,6 +2097,72 @@
 - `AwaitingProvider`
 
 
+## Enum `FallbackReason`
+
+> Specifies the reason for a filter fallback.
+
+**Values:**
+- `NullTarget` — The filter target was null.
+- `FailedFilter` — The filter failed to pass.
+
+## Class `FilterFallbackInfo`
+
+> Contains information about a filter that failed during execution. Provides details about the filter, its failure status, and any associated exception.
+
+**Constructors:**
+ - `FilterFallbackInfo(String, IFilter<Update>, Boolean, Exception)`
+   > Contains information about a filter that failed during execution. Provides details about the filter, its failure status, and any associated exception.
+
+**Properties:**
+- `Name`
+   > Gets the name of the filter.
+- `Filter`
+   > Gets the filter instance that failed.
+- `Failed`
+   > Gets a value indicating whether the filter failed.
+- `Exception`
+   > Gets the exception that occurred during filter execution, if any.
+
+## Class `FiltersFallbackReport`
+
+> Represents a report of filter fallback information for debugging and error handling. Contains detailed information about which filters failed and why during handler execution.
+
+**Constructors:**
+ - `FiltersFallbackReport(HandlerDescriptor, FilterExecutionContext<Update>)`
+   > Represents a report of filter fallback information for debugging and error handling. Contains detailed information about which filters failed and why during handler execution.
+
+**Properties:**
+- `Descriptor`
+   > Gets the handler descriptor associated with this fallback report.
+- `Context`
+   > Gets the filter execution context that generated this report.
+- `UpdateValidator`
+   > Gets or sets the fallback information for the update validator filter.
+- `StateKeeperValidator`
+   > Gets or sets the fallback information for the state keeper validator filter.
+- `UpdateFilters`
+   > Gets the list of fallback information for update filters that failed.
+
+**Methods:**
+ - `ExceptAttribute<T>(Int32)`
+   > Checks if the failure is due to a specific attribute type, excluding other failures.
+
+## Class `HandlerLifetimeToken`
+
+> Represents a token that tracks the lifetime of a handler instance.
+
+**Constructors:**
+ - `HandlerLifetimeToken()`
+
+
+**Properties:**
+- `IsEnded`
+   > Gets a value indicating whether the handler's lifetime has ended.
+
+**Methods:**
+ - `LifetimeEnded()`
+   > Marks the handler's lifetime as ended and triggers the event.
+
 ## Interface `IHandlerContainer`
 
 > Interface for handler containers that provide context and resources for update handlers. Contains all necessary information and services that handlers need during execution.
@@ -1911,7 +2184,7 @@
 > Factory interface for creating handler containers. Provides a way to create handler containers with specific providers and handler information.
 
 **Methods:**
- - `CreateContainer(IAwaitingProvider, DescribedHandlerInfo)`
+ - `CreateContainer(DescribedHandlerInfo)`
    > Creates a new for the specified awaiting provider and handler info.
 
 ## Class `UpdateHandlerBase`
@@ -1925,8 +2198,97 @@
    > Gets the associated with this handler instance.
 
 **Methods:**
- - `Execute(IHandlerContainer, CancellationToken)`
+ - `Execute(DescribedHandlerInfo, CancellationToken)`
    > Executes the handler logic and marks the lifetime as ended after execution.
+ - `FiltersFallback(FiltersFallbackReport, ITelegramBotClient, CancellationToken)`
+   > Handles failed filters during handler describing. Use to control how router should treat this fail. to silently continue decribing. to stop\break desribing sequence.
+ - `Dispose()`
+
+
+# Logging
+
+## Class `Alligator`
+
+> Centralized logging system for Telegrator. Provides static access to logging functionality with adapter support.
+
+**Properties:**
+- `AdaptersCount`
+   > Gets the current adapters count.
+- `MinimalLevel`
+   > Minimal level of logging messages. Any messages below thi value will not be writen!
+
+**Methods:**
+ - `AddAdapter(ITelegratorLogger)`
+   > Adds a logger adapter to the centralized logging system.
+ - `RemoveAdapter(ITelegratorLogger)`
+   > Removes a logger adapter from the centralized logging system.
+ - `ClearAdapters()`
+   > Clears all logger adapters.
+ - `Log(LogLevel, String, Exception)`
+   > Logs a message to all registered adapters.
+ - `LogTrace(String)`
+   > Logs a trace message to all registered adapters.
+ - `LogTrace(String)`
+   > Logs a trace message to all registered adapters.
+ - `LogDebug(String)`
+   > Logs a debug message to all registered adapters.
+ - `LogDebug(String)`
+   > Logs a debug message to all registered adapters.
+ - `LogInformation(String)`
+   > Logs an information message to all registered adapters.
+ - `LogInformation(String)`
+   > Logs an information message to all registered adapters.
+ - `LogWarning(String)`
+   > Logs a warning message to all registered adapters.
+ - `LogWarning(String)`
+   > Logs a warning message to all registered adapters.
+ - `LogError(String, Exception)`
+   > Logs an error message to all registered adapters.
+ - `LogError(String)`
+   > Logs an error message to all registered adapters.
+ - `LogError(Exception)`
+   > Logs an error message with exception only to all registered adapters.
+ - `LogError(String, Exception)`
+   > Logs an error message to all registered adapters.
+
+## Class `ConsoleLogger`
+
+> Console logger implementation that writes to System.Console. This logger is optional and can be used for simple console output.
+
+**Constructors:**
+ - `ConsoleLogger(LogLevel, Boolean)`
+   > Initializes a new instance of ConsoleLogger.
+
+**Methods:**
+ - `Log(LogLevel, String, Exception)`
+
+
+## Interface `ITelegratorLogger`
+
+> Interface for Telegrator logging system. Provides abstraction for logging without external dependencies.
+
+**Methods:**
+ - `Log(LogLevel, String, Exception)`
+   > Logs a message with specified level.
+
+## Enum `LogLevel`
+
+> Log levels for Telegrator logging system.
+
+**Values:**
+- `Trace` — Trace level - most detailed logging.
+- `Debug` — Debug level - detailed debugging information.
+- `Information` — Information level - general information.
+- `Warning` — Warning level - warning messages.
+- `Error` — Error level - error messages.
+
+## Class `NullLogger`
+
+> Null logger implementation that does nothing. Used when logging is not required or disabled.
+
+**Methods:**
+ - `Log(LogLevel, String, Exception)`
+
 
 # MadiatorCore
 
@@ -2011,10 +2373,6 @@
 **Methods:**
  - `Enqueue(IEnumerable<DescribedHandlerInfo>)`
    > Enqueues a collection of handlers for execution.
- - `Enqueue(DescribedHandlerInfo)`
-   > Enqueues a single handler for execution.
- - `Dequeue(HandlerLifetimeToken)`
-   > Dequeues a handler using its lifetime token.
 
 ## Interface `IUpdateRouter`
 
@@ -2037,22 +2395,42 @@
 > Contains information about a described handler, including its context, client, and execution logic.
 
 **Constructors:**
- - `DescribedHandlerInfo(IUpdateRouter, ITelegramBotClient, UpdateHandlerBase, FilterExecutionContext<Update>, String)`
+ - `DescribedHandlerInfo(HandlerDescriptor, IUpdateRouter, IAwaitingProvider, ITelegramBotClient, UpdateHandlerBase, FilterExecutionContext<Update>, String)`
    > Initializes a new instance of the class.
 
 **Properties:**
 - `HandlerLifetime`
    > Lifetime token for the handler instance.
-- `HandlerContainer`
-   > The handler container created during execution.
 - `DisplayString`
    > Display string for the handler (for debugging or logging).
 
 **Methods:**
- - `Execute(CancellationToken)`
-   > Executes the handler logic asynchronously.
  - `ToString()`
 
+
+## Class `DescriptorAspectsSet`
+
+> Manages the execution of pre and post-execution aspects for a handler. This class coordinates between self-processing (handler implements interfaces) and typed processing (external processor classes).
+
+**Constructors:**
+ - `DescriptorAspectsSet(Boolean, Type, Boolean, Type)`
+   > Initializes a new instance of the class.
+
+**Properties:**
+- `SelfPre`
+   > Gets a value indicating whether the handler implements .
+- `SelfPost`
+   > Gets a value indicating whether the handler implements .
+- `TypedPre`
+   > Gets the type of the external pre-processor, if specified via .
+- `TypedPost`
+   > Gets the type of the external post-processor, if specified via .
+
+**Methods:**
+ - `ExecutePre(UpdateHandlerBase, IHandlerContainer, CancellationToken)`
+   > Executes the pre-execution aspect for the handler.
+ - `ExecutePost(UpdateHandlerBase, IHandlerContainer, CancellationToken)`
+   > Executes the post-execution aspect for the handler.
 
 ## Class `DescriptorFiltersSet`
 
@@ -2071,7 +2449,7 @@
    > Array of update filters.
 
 **Methods:**
- - `Validate(FilterExecutionContext<Update>)`
+ - `Validate(FilterExecutionContext<Update>, Boolean, FiltersFallbackReport)`
    > Validates the filter context using all filters in the set.
 
 ## Struct `DescriptorIndexer`
@@ -2113,7 +2491,7 @@
 > Describes a handler, its type, filters, and instantiation logic.
 
 **Constructors:**
- - `HandlerDescriptor(DescriptorType, Type)`
+ - `HandlerDescriptor(DescriptorType, Type, Boolean)`
    > Initializes a new instance of the class with the specified descriptor type and handler type. Automatically inspects the handler type to extract attributes, filters, and configuration.
  - `HandlerDescriptor(Type, Object)`
    > Initializes a new instance of the class as a keyed handler with the specified service key.
@@ -2151,8 +2529,12 @@
    > The update type handled by this handler.
 - `Indexer`
    > The indexer for handler concurrency and priority.
+- `FormReport`
+   > Gets or sets a value indicating whether to form a fallback report.
 - `Filters`
    > The set of filters associated with this handler.
+- `Aspects`
+   > Gets or sets the aspects configuration for this handler. Contains pre and post-execution processors if the handler uses the aspect system.
 - `ServiceKey`
    > The service key for keyed handlers.
 - `InstanceFactory`
@@ -2165,6 +2547,10 @@
    > Gets or sets a function for 'lazy' handlers initialization
 
 **Methods:**
+ - `SetInstance(UpdateHandlerBase)`
+   > Sets singleton instance of this descriptor Throws exception if instance already set
+ - `TrySetInstance(UpdateHandlerBase)`
+   > Tries to set singleton instance of this descriptor
  - `ToString()`
 
 
@@ -2217,22 +2603,124 @@
    > Gets the state keeper attribute from the specified member info, if present.
  - `GetFilterAttributes(MemberInfo, UpdateType)`
    > Gets all filter attributes for the specified handler type and update type.
+ - `GetAspects(Type)`
+   > Gets the aspects configuration for the specified handler type. Inspects the handler for both self-processing (implements interfaces) and typed processing (uses attributes).
 
-## Class `HandlerLifetimeToken`
+## Class `MethodHandlerDescriptor<TUpdate>`
 
-> Represents a token that tracks the lifetime of a handler instance.
+> Descriptor for creating handlers from methods
 
 **Constructors:**
- - `HandlerLifetimeToken()`
+ - `MethodHandlerDescriptor<TUpdate>(AbstractHandlerAction<TUpdate>)`
+   > Initializes new instance of
+
+# Markups
+
+## Class `CallbackButtonAttribute`
+
+**Constructors:**
+ - `CallbackButtonAttribute(String, String)`
 
 
 **Properties:**
-- `IsEnded`
-   > Gets a value indicating whether the handler's lifetime has ended.
+- `Name`
+   > Name of button
+- `Data`
+   > Data that will be send to bot
 
-**Methods:**
- - `LifetimeEnded()`
-   > Marks the handler's lifetime as ended and triggers the event.
+## Class `CopyTextButtonAttribute`
+
+**Constructors:**
+ - `CopyTextButtonAttribute(String, CopyTextButton)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `CopyText`
+   > Text to copy
+
+## Class `GameButtonAttribute`
+
+**Constructors:**
+ - `GameButtonAttribute(String, String)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `Game`
+   > Game to open
+
+## Class `LoginButtonAttribute`
+
+**Constructors:**
+ - `LoginButtonAttribute(String, LoginUrl)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `Url`
+   > Url of app to login to
+
+## Class `PayRequestButtonAttribute`
+
+**Constructors:**
+ - `PayRequestButtonAttribute(String)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+
+## Class `QueryCurrentButtonAttribute`
+
+**Constructors:**
+ - `QueryCurrentButtonAttribute(String, String)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `Query`
+   > Query
+
+## Class `SwitchQueryButtonAttribute`
+
+**Constructors:**
+ - `SwitchQueryButtonAttribute(String, String)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `Query`
+   > Query
+
+## Class `UrlRedirectButtonAttribute`
+
+**Constructors:**
+ - `UrlRedirectButtonAttribute(String, String)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `Url`
+   > Url to redirect user
+
+## Class `WebAppButtonAttribute`
+
+**Constructors:**
+ - `WebAppButtonAttribute(String, WebAppInfo)`
+
+
+**Properties:**
+- `Name`
+   > Name of button
+- `AppInfo`
+   > Info about mini app to open
 
 # Polling
 
@@ -2246,6 +2734,24 @@
 
 **Methods:**
  - `HandleException(ITelegramBotClient, Exception, HandleErrorSource, CancellationToken)`
+
+
+## Class `LimitedDictionary<TKey, TValue>`
+
+> Represents a dictionayr with limited number of slots, if trying to overflow, will block calling thread until one of slots will be free
+
+**Constructors:**
+ - `LimitedDictionary<TKey, TValue>(Nullable<Int32>)`
+   > Initializes new instance of
+
+**Methods:**
+ - `Add(TKey, TValue, CancellationToken)`
+   > Tries to add new element to dictioanry. If all slots are occupied, blocks calling thread.
+ - `Remove(TKey, TValue)`
+   > Tries to remove element from dictionay. Frees slot on success.
+ - `GetEnumerator()`
+
+ - `Dispose()`
 
 
 ## Class `ReactiveUpdateReceiver`
@@ -2270,10 +2776,6 @@
 
 **Methods:**
  - `Enqueue(IEnumerable<DescribedHandlerInfo>)`
-
- - `Enqueue(DescribedHandlerInfo)`
-
- - `Dequeue(HandlerLifetimeToken)`
 
  - `Dispose()`
    > Disposes of the handlers pool and releases all resources.
@@ -2307,7 +2809,7 @@
    > Handles errors that occur during update processing.
  - `HandleUpdateAsync(ITelegramBotClient, Update, CancellationToken)`
    > Handles incoming updates by routing them to appropriate handlers.
- - `DescribeHandler(IHandlersProvider, HandlerDescriptor, IUpdateRouter, ITelegramBotClient, Update, CancellationToken)`
+ - `DescribeHandler(IHandlersProvider, HandlerDescriptor, ITelegramBotClient, Update, Boolean, CancellationToken)`
    > Describes a single handler descriptor for a given update context. Validates the handler's filters against the update and creates a handler instance if validation passes.
 
 # Providers
@@ -2386,10 +2888,6 @@
 
 # StateKeeping
 
-## Class `ArrayStateKeeper<TKey, TState>`
-
-> Abstract base class for state keepers that manage state transitions using an array of predefined states. Provides forward and backward navigation through a fixed sequence of states.
-
 ## Class `ChatIdResolver`
 
 > Resolves chat ID from Telegram updates for state management purposes. Extracts the chat identifier from various types of updates to provide a consistent key for state operations.
@@ -2440,21 +2938,9 @@
 
 ## Class `StateHandlerContainerExtensions`
 
-> Provides extension methods for managing string states in handler containers.
+> Provides extension methods for managing numeric states in handler containers.
 
 **Methods:**
- - `StringStateKeeper(IHandlerContainer)`
-   > Gets the string state keeper instance associated with the handler container.
- - `CreateStringState(IHandlerContainer)`
-   > Creates a new string state for the current update being handled.
- - `DeleteStringState(IHandlerContainer)`
-   > Deletes the string state for the current update being handled.
- - `SetStringState(IHandlerContainer, String)`
-   > Sets the string state for the current update being handled. If the new state is null, uses the default state from the state keeper.
- - `ForwardStringState(IHandlerContainer)`
-   > Moves the string state forward to the next state in the sequence.
- - `BackwardStringState(IHandlerContainer)`
-   > Moves the string state backward to the previous state in the sequence.
  - `NumericStateKeeper(IHandlerContainer)`
    > Gets the numeric state keeper instance associated with the handler container.
  - `CreateNumericState(IHandlerContainer)`
@@ -2467,6 +2953,14 @@
    > Moves the numeric state forward by incrementing the current value.
  - `BackwardNumericState(IHandlerContainer)`
    > Moves the numeric state backward by decrementing the current value.
+ - `StringStateKeeper(IHandlerContainer)`
+   > Gets the string state keeper instance associated with the handler container.
+ - `CreateStringState(IHandlerContainer)`
+   > Creates a new string state for the current update being handled.
+ - `DeleteStringState(IHandlerContainer)`
+   > Deletes the string state for the current update being handled.
+ - `SetStringState(IHandlerContainer, String)`
+   > Sets the string state for the current update being handled. If the new state is null, uses the default state from the state keeper.
  - `EnumStateKeeper<TEnum>(IHandlerContainer)`
    > Gets the enum state keeper for the specified enum type.
  - `CreateEnumState<TEnum>(IHandlerContainer)`
@@ -2482,21 +2976,9 @@
 
 ## Class `StateHandlerContainerExtensions`
 
-> Provides extension methods for managing string states in handler containers.
+> Provides extension methods for managing numeric states in handler containers.
 
 **Methods:**
- - `StringStateKeeper(IHandlerContainer)`
-   > Gets the string state keeper instance associated with the handler container.
- - `CreateStringState(IHandlerContainer)`
-   > Creates a new string state for the current update being handled.
- - `DeleteStringState(IHandlerContainer)`
-   > Deletes the string state for the current update being handled.
- - `SetStringState(IHandlerContainer, String)`
-   > Sets the string state for the current update being handled. If the new state is null, uses the default state from the state keeper.
- - `ForwardStringState(IHandlerContainer)`
-   > Moves the string state forward to the next state in the sequence.
- - `BackwardStringState(IHandlerContainer)`
-   > Moves the string state backward to the previous state in the sequence.
  - `NumericStateKeeper(IHandlerContainer)`
    > Gets the numeric state keeper instance associated with the handler container.
  - `CreateNumericState(IHandlerContainer)`
@@ -2509,6 +2991,14 @@
    > Moves the numeric state forward by incrementing the current value.
  - `BackwardNumericState(IHandlerContainer)`
    > Moves the numeric state backward by decrementing the current value.
+ - `StringStateKeeper(IHandlerContainer)`
+   > Gets the string state keeper instance associated with the handler container.
+ - `CreateStringState(IHandlerContainer)`
+   > Creates a new string state for the current update being handled.
+ - `DeleteStringState(IHandlerContainer)`
+   > Deletes the string state for the current update being handled.
+ - `SetStringState(IHandlerContainer, String)`
+   > Sets the string state for the current update being handled. If the new state is null, uses the default state from the state keeper.
  - `EnumStateKeeper<TEnum>(IHandlerContainer)`
    > Gets the enum state keeper for the specified enum type.
  - `CreateEnumState<TEnum>(IHandlerContainer)`
@@ -2524,21 +3014,9 @@
 
 ## Class `StateHandlerContainerExtensions`
 
-> Provides extension methods for managing string states in handler containers.
+> Provides extension methods for managing numeric states in handler containers.
 
 **Methods:**
- - `StringStateKeeper(IHandlerContainer)`
-   > Gets the string state keeper instance associated with the handler container.
- - `CreateStringState(IHandlerContainer)`
-   > Creates a new string state for the current update being handled.
- - `DeleteStringState(IHandlerContainer)`
-   > Deletes the string state for the current update being handled.
- - `SetStringState(IHandlerContainer, String)`
-   > Sets the string state for the current update being handled. If the new state is null, uses the default state from the state keeper.
- - `ForwardStringState(IHandlerContainer)`
-   > Moves the string state forward to the next state in the sequence.
- - `BackwardStringState(IHandlerContainer)`
-   > Moves the string state backward to the previous state in the sequence.
  - `NumericStateKeeper(IHandlerContainer)`
    > Gets the numeric state keeper instance associated with the handler container.
  - `CreateNumericState(IHandlerContainer)`
@@ -2551,6 +3029,14 @@
    > Moves the numeric state forward by incrementing the current value.
  - `BackwardNumericState(IHandlerContainer)`
    > Moves the numeric state backward by decrementing the current value.
+ - `StringStateKeeper(IHandlerContainer)`
+   > Gets the string state keeper instance associated with the handler container.
+ - `CreateStringState(IHandlerContainer)`
+   > Creates a new string state for the current update being handled.
+ - `DeleteStringState(IHandlerContainer)`
+   > Deletes the string state for the current update being handled.
+ - `SetStringState(IHandlerContainer, String)`
+   > Sets the string state for the current update being handled. If the new state is null, uses the default state from the state keeper.
  - `EnumStateKeeper<TEnum>(IHandlerContainer)`
    > Gets the enum state keeper for the specified enum type.
  - `CreateEnumState<TEnum>(IHandlerContainer)`
@@ -2566,27 +3052,21 @@
 
 ## Class `StringStateKeeper`
 
-> State keeper that manages string-based states for chat sessions. Inherits from with long keys and string states.
+> State keeper that manages string-based states for chat sessions.
 
 **Constructors:**
  - `StringStateKeeper()`
-   > State keeper that manages string-based states for chat sessions. Inherits from with long keys and string states.
- - `StringStateKeeper()`
-   > Initializes a new instance of with an empty state array.
+   > State keeper that manages string-based states for chat sessions.
 
 **Properties:**
 - `DefaultState`
    > Gets the default state value, which is an empty string.
 
-# StateKeeping.Components
+# StateKeeping.Abstracts
 
-## Interface `IStateKeyResolver<TKey>`
+## Class `ArrayStateKeeper<TKey, TState>`
 
-> Defines a resolver for extracting a key from an update for state keeping purposes.
-
-**Methods:**
- - `ResolveKey(Update)`
-   > Resolves a key from the specified .
+> Abstract base class for state keepers that manage state transitions using an array of predefined states. Provides forward and backward navigation through a fixed sequence of states.
 
 ## Class `StateKeeperBase<TKey, TState>`
 
@@ -2615,3 +3095,13 @@
    > Moves the state forward for the specified update.
  - `MoveBackward(Update)`
    > Moves the state backward for the specified update.
+
+# StateKeeping.Components
+
+## Interface `IStateKeyResolver<TKey>`
+
+> Defines a resolver for extracting a key from an update for state keeping purposes.
+
+**Methods:**
+ - `ResolveKey(Update)`
+   > Resolves a key from the specified .
