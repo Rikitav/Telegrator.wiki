@@ -95,10 +95,10 @@ using Telegram.Bot.Types.Enums;
 [TextContains("hello", StringComparison.InvariantCultureIgnoreCase)]
 public class HelloHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello! Nice to meet you!", cancellationToken: cancellation);
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -135,10 +135,10 @@ Handles text messages and media:
 [TextContains("hello")]
 public class GreetingHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello there!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -148,13 +148,13 @@ Handles bot commands (messages starting with `/`):
 
 ```csharp
 [CommandHandler]
-[CommandAllias("start")]
+[CommandAlias("start")]
 public class StartHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Welcome! Use /help to see available commands.");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -167,10 +167,10 @@ Handles button clicks and inline keyboard interactions:
 [TextStartsWith("action_")]
 public class ActionHandler : CallbackQueryHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<CallbackQuery> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<CallbackQuery> container, CancellationToken cancellation)
     {
         await AnswerCallbackQuery("Action completed!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -182,10 +182,10 @@ Handles any type of update:
 [AnyUpdateHandler]
 public class LoggingHandler : AnyUpdateHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Update> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Update> container, CancellationToken cancellation)
     {
         Console.WriteLine($"Received update: {container.HandlingUpdate.Type}");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -217,8 +217,8 @@ Filters determine when your handlers should run. Here are the most common ones:
 
 #### Command Filters
 ```csharp
-[CommandAllias("start")]          // Only for /start command
-[CommandAllias("help")]           // Only for /help command
+[CommandAlias("start")]          // Only for /start command
+[CommandAlias("help")]           // Only for /help command
 ```
 
 #### Combining Filters
@@ -284,16 +284,16 @@ You can create handlers directly from methods without defining full handler clas
 // Simple echo handler
 [MessageHandler]
 [TextStartsWith("/", Modifiers = FilterModifier.Not)]
-private static async Task<Result> EchoHandler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> EchoHandler(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     await container.Reply($"You said: \"{container.Input.Text}\"", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Command handler with inline keyboard
 [CommandHandler]
-[CommandAllias("menu")]
-private static async Task<Result> MenuHandler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+[CommandAlias("menu")]
+private static async Task<Result> MenuHandler(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     var keyboard = new InlineKeyboardMarkup(new[]
     {
@@ -302,17 +302,17 @@ private static async Task<Result> MenuHandler(IAbstractHandlerContainer<Message>
     });
 
     await container.Reply("Choose an option:", replyMarkup: keyboard, cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Callback query handler
 [CallbackQueryHandler]
 [CallbackData("option1")]
-private static async Task<Result> Option1Handler(IAbstractHandlerContainer<CallbackQuery> container, CancellationToken cancellationToken)
+private static async Task<Result> Option1Handler(IHandlerContainer<CallbackQuery> container, CancellationToken cancellationToken)
 {
     await container.AnswerCallbackQuery("You selected Option 1!", cancellationToken: cancellationToken);
     await container.EditMessage("You selected Option 1!");
-    return Result.Ok();
+    return Ok;
 }
 
 // Register all methods as handlers
@@ -332,30 +332,30 @@ public enum UserState
 
 // Start conversation
 [CommandHandler]
-[CommandAllias("register")]
+[CommandAlias("register")]
 [EnumState<UserState>(UserState.Start)]
-private static async Task<Result> StartRegistration(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> StartRegistration(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     container.ForwardEnumState<UserState>();
     await container.Reply("Please enter your name:", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Handle name input
 [MessageHandler]
 [EnumState<UserState>(UserState.WaitingForName)]
-private static async Task<Result> HandleName(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> HandleName(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     var name = container.Input.Text;
     container.ForwardEnumState<UserState>();
     await container.Reply($"Hello {name}! Please enter your age:", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Handle age input
 [MessageHandler]
 [EnumState<UserState>(UserState.WaitingForAge)]
-private static async Task<Result> HandleAge(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> HandleAge(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     if (int.TryParse(container.Input.Text, out int age))
     {
@@ -366,7 +366,7 @@ private static async Task<Result> HandleAge(IAbstractHandlerContainer<Message> c
     {
         await container.Reply("Please enter a valid age (number):", cancellationToken: cancellationToken);
     }
-    return Result.Ok();
+    return Ok;
 }
 
 // Register state management handlers
@@ -376,7 +376,7 @@ builder.Handlers.AddMethod<Message>(HandleAge);
 ```
 
 > **How is it working?**
-> 1. **Method Signature**: Methods must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
+> 1. **Method Signature**: Methods must return `Task<Result>` and accept `IHandlerContainer<T>` and `CancellationToken`
 > 2. **Attributes**: Apply the same filter attributes as regular handlers (`[MessageHandler]`, `[CommandHandler]`, etc.)
 > 3. **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
 > 4. **Registration**: Use `AddMethod<T>()` to register methods as handlers
@@ -391,7 +391,7 @@ Filters are the gatekeepers of your bot logic. They determine when handlers shou
 - **Text Filters**: `TextContains`, `TextStartsWith`, `RegexFilter`
 - **User Filters**: `FromUserId`, `FromUser`, `FromUsername`
 - **Chat Filters**: `ChatType`, `Mentioned`, `HasReply`
-- **Command Filters**: `CommandAllias`
+- **Command Filters**: `CommandAlias`
 - **State Filters**: `EnumState`, `NumericState`, `StringState`
 
 #### Filter Composition
@@ -408,7 +408,8 @@ public class AdminOnlyAttribute : FilterAnnotation<Message>
 { 
     private readonly List<long> _adminIds = [];
 
-    public void AddAdmin(long id) => _adminIds.Add(id);
+    public void AddAdmin(long id)
+        => _adminIds.Add(id);
     
     public override bool CanPass(FilterExecutionContext<Message> context)
         => _adminIds.Contains(context.Input.From?.Id);
@@ -424,17 +425,21 @@ public class DatabaseUserFilterAttribute : FilterAnnotation<Message>
 {
     public override bool CanPass(FilterExecutionContext<Message> context)
     {
-        // Cast to HostedTelegramBotInfo to access services
         if (context.BotInfo is not HostedTelegramBotInfo botInfo)
             return false;
 
-        // Access DI container
-        var dbContext = botInfo.Services.GetRequiredService<UsersDbContext>();
-        var configuration = botInfo.Services.GetRequiredService<IConfiguration>();
-        
-        // Use services in filter logic
-        var user = dbContext.Users.FirstOrDefault(u => u.TelegramId == context.Input.From?.Id);
-        return user?.IsActive == true;
+        using (var scope = botInfo.Services.CreateScope())
+        {
+            var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
+
+            var telegramId = context.Input.From?.Id;
+            if (telegramId == null)
+                return false;
+
+            var user = dbContext.Users.FirstOrDefault(u => u.TelegramId == telegramId);
+            return user?.IsActive == true;
+        }
     }
 }
 
@@ -443,10 +448,10 @@ public class DatabaseUserFilterAttribute : FilterAnnotation<Message>
 [DatabaseUserFilter]
 public class ActiveUserHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello, active user!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -522,15 +527,15 @@ public enum QuizState
 }
 
 [CommandHandler]
-[CommandAllias("quiz")]
+[CommandAlias("quiz")]
 [EnumState<QuizState>(QuizState.Start)]
 public class StartQuizHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         container.ForwardEnumState<QuizState>();
         await Reply("Quiz started! Question 1: What is the capital of France?");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -538,7 +543,7 @@ public class StartQuizHandler : CommandHandler
 [EnumState<QuizState>(QuizState.Q1)]
 public class Q1Handler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         if (Input.Text.Trim().Equals("Paris", StringComparison.InvariantCultureIgnoreCase))
             await Reply("Correct!");
@@ -547,7 +552,7 @@ public class Q1Handler : MessageHandler
 
         container.ForwardEnumState<QuizState>();
         await Reply("Question 2: What is 2 + 2?");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -623,10 +628,10 @@ public class AdminOnlyAttribute : FilterAnnotation<Message>
 [AdminOnly]
 public class AdminHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello, admin!");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -646,15 +651,15 @@ Use `AwaitingProvider` to wait for a user's next update (message or callback) in
 
 ```csharp
 [CommandHandler]
-[CommandAllias("ask")]
+[CommandAlias("ask")]
 public class AskHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("What is your name?");
         var nextMessage = await container.AwaitMessage().BySenderId(cancellation);
         await Reply($"Hello, {nextMessage.Text}!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -675,24 +680,24 @@ For complex scenarios where a single handler needs to handle multiple different 
 public class ComplexHandler : BranchingMessageHandler
 {
     [TextContains("hello")]
-    public async Task<Result> HandleGreeting(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public async Task<Result> HandleGreeting(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello there!");
-        return Result.Ok();
+        return Ok;
     }
 
     [TextContains("help")]
-    public async Task<Result> HandleHelp(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public async Task<Result> HandleHelp(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("How can I help you?");
-        return Result.Ok();
+        return Ok;
     }
 
     [FromUser("John")]
-    public async Task<Result> HandleAdmin(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public async Task<Result> HandleAdmin(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Admin command received!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -702,28 +707,28 @@ public class ComplexHandler : BranchingMessageHandler
 [CommandHandler]
 public class SettingsHandler : BranchingCommandHandler
 {
-    [CommandAllias("settings")]
-    public async Task<Result> ShowSettings(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    [CommandAlias("settings")]
+    public async Task<Result> ShowSettings(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Settings menu:");
         // Show settings options
-        return Result.Ok();
+        return Ok;
     }
 
-    [CommandAllias("settings", "language")]
-    public async Task<Result> SetLanguage(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    [CommandAlias("settings", "language")]
+    public async Task<Result> SetLanguage(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         var language = Arguments.FirstOrDefault();
         await Reply($"Language set to: {language}");
-        return Result.Ok();
+        return Ok;
     }
 
-    [CommandAllias("settings", "theme")]
-    public async Task<Result> SetTheme(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    [CommandAlias("settings", "theme")]
+    public async Task<Result> SetTheme(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         var theme = Arguments.FirstOrDefault();
         await Reply($"Theme set to: {theme}");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -765,10 +770,10 @@ public class PremiumUserFilterAttribute : FilterAnnotation<Message>
 [PremiumUserFilter]
 public class PremiumFeatureHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Welcome to premium features!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -802,10 +807,10 @@ public class EnvironmentFilterAttribute : FilterAnnotation<Message>
 [EnvironmentFilter("Development")]
 public class DevOnlyHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("This feature is only available in development!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -845,10 +850,10 @@ public class RateLimitFilterAttribute : FilterAnnotation<Message>
 [RateLimitFilter]
 public class RateLimitedHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Message processed!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -876,10 +881,10 @@ public class AdminOnlyAttribute() : FilterAnnotation<Message>
 [AdminOnly]
 public class AdminHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello, admin!");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -903,24 +908,24 @@ For complex scenarios where a single handler needs to handle multiple different 
 public class ComplexHandler : BranchingMessageHandler
 {
     [TextContains("hello")]
-    public async Task<Result> HandleGreeting(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public async Task<Result> HandleGreeting(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Hello there!");
-        return Result.Ok();
+        return Ok;
     }
 
     [TextContains("help")]
-    public async Task<Result> HandleHelp(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public async Task<Result> HandleHelp(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("How can I help you?");
-        return Result.Ok();
+        return Ok;
     }
 
     [FromUser("John")]
-    public async Task<Result> HandleAdmin(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public async Task<Result> HandleAdmin(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Admin command received!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -930,28 +935,28 @@ public class ComplexHandler : BranchingMessageHandler
 [CommandHandler]
 public class SettingsHandler : BranchingCommandHandler
 {
-    [CommandAllias("settings")]
-    public async Task<Result> ShowSettings(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    [CommandAlias("settings")]
+    public async Task<Result> ShowSettings(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Settings menu:");
         // Show settings options
-        return Result.Ok();
+        return Ok;
     }
 
-    [CommandAllias("settings", "language")]
-    public async Task<Result> SetLanguage(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    [CommandAlias("settings", "language")]
+    public async Task<Result> SetLanguage(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         var language = Arguments.FirstOrDefault();
         await Reply($"Language set to: {language}");
-        return Result.Ok();
+        return Ok;
     }
 
-    [CommandAllias("settings", "theme")]
-    public async Task<Result> SetTheme(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    [CommandAlias("settings", "theme")]
+    public async Task<Result> SetTheme(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         var theme = Arguments.FirstOrDefault();
         await Reply($"Theme set to: {theme}");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -980,7 +985,7 @@ public class RateLimitProcessor : IPreProcessor
     public async Task<Result> BeforeExecution(IHandlerContainer container)
     {
         var userId = container.HandlingUpdate.Message?.From?.Id;
-        if (userId == null) return Result.Ok();
+        if (userId == null) return Ok;
 
         if (_lastExecution.TryGetValue(userId.Value, out var lastExec))
         {
@@ -991,7 +996,7 @@ public class RateLimitProcessor : IPreProcessor
         }
 
         _lastExecution[userId.Value] = DateTime.Now;
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1013,7 +1018,7 @@ public class MetricsProcessor : IPostProcessor
         }
         
         Console.WriteLine($"Total handler executions: {_totalExecutions}");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1025,10 +1030,10 @@ public class MetricsProcessor : IPostProcessor
 [AfterExecution<MetricsProcessor>]
 public class RateLimitedHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Message processed!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1108,23 +1113,23 @@ using Telegrator.Aspects;
 [MessageHandler]
 public class LoggingHandler : MessageHandler, IPreProcessor, IPostProcessor
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Message processed successfully!");
-        return Result.Ok();
+        return Ok;
     }
 
     public async Task<Result> BeforeExecution(IHandlerContainer container)
     {
         var user = container.HandlingUpdate.Message?.From;
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] User {user?.Id} ({user?.Username}) sent: {container.HandlingUpdate.Message?.Text}");
-        return Result.Ok();
+        return Ok;
     }
 
     public async Task<Result> AfterExecution(IHandlerContainer container)
     {
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Message processing completed");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1147,7 +1152,7 @@ public class MessageValidationProcessor : IPreProcessor
         if (message.Text.Length > 1000)
             return Result.Fault(); // Message too long
             
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1157,7 +1162,7 @@ public class LoggingProcessor : IPostProcessor
     public async Task<Result> AfterExecution(IHandlerContainer container)
     {
         Console.WriteLine($"Handler execution completed for update {container.HandlingUpdate.Id}");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1167,10 +1172,10 @@ public class LoggingProcessor : IPostProcessor
 [AfterExecution<LoggingProcessor>]
 public class ValidatedHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Valid message received and processed!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1184,17 +1189,17 @@ using Telegrator.Aspects;
 [BeforeExecution<AuthorizationProcessor>]
 public class SecureHandler : MessageHandler, IPostProcessor
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Secure operation completed!");
-        return Result.Ok();
+        return Ok;
     }
 
     // Custom post-processing
     public async Task<Result> AfterExecution(IHandlerContainer container)
     {
         Console.WriteLine($"Secure operation completed for user {container.HandlingUpdate.Message?.From?.Id}");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1219,24 +1224,24 @@ Instead of using the `MessageHandler` for command (such as `/start`) you should 
 
 ```csharp
 [CommandHandler]
-[CommandAllias("start")]
+[CommandAlias("start")]
 public class StartHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Welcome! Use /help to see available commands.");
-        return Result.Ok();
+        return Ok;
     }
 }
 
 [CommandHandler]
-[CommandAllias("help")]
+[CommandAlias("help")]
 public class HelpHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Available commands:\n/start - Start the bot\n/help - Show this help");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1244,16 +1249,16 @@ public class HelpHandler : CommandHandler
 [TextStartsWith("/", Modifiers = FilterModifier.Not)]
 public class EchoHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply($"You said: \"{Input.Text}\"");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
 
 > **How is it working?**
-> 1. **Command Handlers**: `[CommandHandler]` and `[CommandAllias]` work together to handle specific commands like `/start` and `/help`.
+> 1. **Command Handlers**: `[CommandHandler]` and `[CommandAlias]` work together to handle specific commands like `/start` and `/help`.
 > 2. **Echo Handler**: `[TextStartsWith("/", Modifiers = FilterModifier.Not)]` catches all messages that don't start with "/" (non-commands).
 > 3. **Handler Separation**: Each command has its own dedicated handler, making the code modular and maintainable.
 > 4. **Filter Modifiers**: The `Not` modifier inverts the filter logic to exclude command messages.
@@ -1261,16 +1266,16 @@ public class EchoHandler : MessageHandler
 ### 3.3. State Management Wizard
 ```csharp
 [CommandHandler]
-[CommandAllias("wizard")]
+[CommandAlias("wizard")]
 [NumericState(SpecialState.NoState)]
 public class StartWizardHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         container.CreateNumericState(); // This code is not necessary, as "Forward" method can automatically creates state if needed, but its recomended to use
         container.ForwardNumericState();
         await Reply("What is your name?");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1278,11 +1283,11 @@ public class StartWizardHandler : CommandHandler
 [NumericState(1)]
 public class NameHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         container.ForwardNumericState();
         await Reply($"Nice to meet you, {Input.Text}! How old are you?");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1290,7 +1295,7 @@ public class NameHandler : MessageHandler
 [NumericState(2)]
 public class AgeHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         if (int.TryParse(Input.Text, out int age))
         {
@@ -1301,7 +1306,7 @@ public class AgeHandler : MessageHandler
         {
             await Reply("Please enter a valid age (number).");
         }
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1316,10 +1321,10 @@ public class AgeHandler : MessageHandler
 ### 3.4. CallbackQuery Handling
 ```csharp
 [CommandHandler]
-[CommandAllias("menu")]
+[CommandAlias("menu")]
 public class MenuHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         var keyboard = new InlineKeyboardMarkup(new[]
         {
@@ -1328,7 +1333,7 @@ public class MenuHandler : CommandHandler
         });
 
         await Reply("Choose an option:", replyMarkup: keyboard, cancellationToken: cancellation);
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1336,11 +1341,11 @@ public class MenuHandler : CommandHandler
 [CallbackData("option1")]
 public class Option1Handler : CallbackQueryHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<CallbackQuery> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<CallbackQuery> container, CancellationToken cancellation)
     {
         await AnswerCallbackQuery("You selected Option 1!", cancellationToken: cancellation);
         await EditMessage("You selected Option 1!");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1348,11 +1353,11 @@ public class Option1Handler : CallbackQueryHandler
 [CallbackData("option2")]
 public class Option2Handler : CallbackQueryHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<CallbackQuery> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<CallbackQuery> container, CancellationToken cancellation)
     {
         await AnswerCallbackQuery("You selected Option 2!", cancellationToken: cancellation);
         await EditMessage("You selected Option 2!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1371,16 +1376,16 @@ You can create handlers directly from methods without defining full handler clas
 // Simple echo handler
 [MessageHandler]
 [TextStartsWith("/", Modifiers = FilterModifier.Not)]
-private static async Task<Result> EchoHandler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> EchoHandler(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     await container.Reply($"You said: \"{container.Input.Text}\"", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Command handler with inline keyboard
 [CommandHandler]
-[CommandAllias("menu")]
-private static async Task<Result> MenuHandler(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+[CommandAlias("menu")]
+private static async Task<Result> MenuHandler(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     var keyboard = new InlineKeyboardMarkup(new[]
     {
@@ -1389,17 +1394,17 @@ private static async Task<Result> MenuHandler(IAbstractHandlerContainer<Message>
     });
 
     await container.Reply("Choose an option:", replyMarkup: keyboard, cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Callback query handler
 [CallbackQueryHandler]
 [CallbackData("option1")]
-private static async Task<Result> Option1Handler(IAbstractHandlerContainer<CallbackQuery> container, CancellationToken cancellationToken)
+private static async Task<Result> Option1Handler(IHandlerContainer<CallbackQuery> container, CancellationToken cancellationToken)
 {
     await container.AnswerCallbackQuery("You selected Option 1!", cancellationToken: cancellationToken);
     await container.EditMessage("You selected Option 1!");
-    return Result.Ok();
+    return Ok;
 }
 
 // Register all methods as handlers
@@ -1419,30 +1424,30 @@ public enum UserState
 
 // Start conversation
 [CommandHandler]
-[CommandAllias("register")]
+[CommandAlias("register")]
 [EnumState<UserState>(UserState.Start)]
-private static async Task<Result> StartRegistration(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> StartRegistration(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     container.ForwardEnumState<UserState>();
     await container.Reply("Please enter your name:", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Handle name input
 [MessageHandler]
 [EnumState<UserState>(UserState.WaitingForName)]
-private static async Task<Result> HandleName(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> HandleName(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     var name = container.Input.Text;
     container.ForwardEnumState<UserState>();
     await container.Reply($"Hello {name}! Please enter your age:", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Handle age input
 [MessageHandler]
 [EnumState<UserState>(UserState.WaitingForAge)]
-private static async Task<Result> HandleAge(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> HandleAge(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     if (int.TryParse(container.Input.Text, out int age))
     {
@@ -1453,7 +1458,7 @@ private static async Task<Result> HandleAge(IAbstractHandlerContainer<Message> c
     {
         await container.Reply("Please enter a valid age (number):", cancellationToken: cancellationToken);
     }
-    return Result.Ok();
+    return Ok;
 }
 
 // Register state management handlers
@@ -1463,7 +1468,7 @@ builder.Handlers.AddMethod<Message>(HandleAge);
 ```
 
 > **How is it working?**
-> 1. **Method Signature**: Methods must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
+> 1. **Method Signature**: Methods must return `Task<Result>` and accept `IHandlerContainer<T>` and `CancellationToken`
 > 2. **Attributes**: Apply the same filter attributes as regular handlers (`[MessageHandler]`, `[CommandHandler]`, etc.)
 > 3. **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
 > 4. **Registration**: Use `AddMethod<T>()` to register methods as handlers
@@ -1490,13 +1495,13 @@ Telegrator provides two different mechanisms for controlling handler execution o
 **Example of Importance in Action:**
 ```csharp
 [CommandHandler] // Importance = 1 (automatically set)
-[CommandAllias("start")]
+[CommandAlias("start")]
 public class StartHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Command handler executed first!");
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1504,10 +1509,10 @@ public class StartHandler : CommandHandler
 [TextContains("hello")]
 public class HelloHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Message handler executed second!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1526,30 +1531,30 @@ public class HelloHandler : MessageHandler
 [MessageHandler(Priority = 10)] // High priority among all handlers
 public class HighPriorityHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("This handler runs with high priority!");
-        return Result.Ok();
+        return Ok;
     }
 }
 
 [MessageHandler(Priority = 0)] // Default priority
 public class NormalPriorityHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("This handler runs with normal priority!");
-        return Result.Ok();
+        return Ok;
     }
 }
 
 [MessageHandler(Priority = -10)] // Low priority
 public class LowPriorityHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("This handler runs with low priority!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1570,14 +1575,14 @@ The final execution order is determined by both Importance and Priority:
 **Example:**
 ```csharp
 [CommandHandler(Priority = 5)] // Importance = 1, Priority = 5
-[CommandAllias("admin")]
+[CommandAlias("admin")]
 public class AdminCommandHandler : CommandHandler
 {
     // Executes first (highest importance + high priority)
 }
 
 [CommandHandler(Priority = 0)] // Importance = 1, Priority = 0  
-[CommandAllias("start")]
+[CommandAlias("start")]
 public class StartCommandHandler : CommandHandler
 {
     // Executes second (highest importance + normal priority)
@@ -1612,12 +1617,12 @@ public class MyHandler : MessageHandler
         _myService = myService;
         _logger = logger;
     }
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         _logger.LogInformation("MyHandler executed!");
         var result = _myService.DoSomething();
         await Reply(result);
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1922,23 +1927,23 @@ using Telegrator.Aspects;
 [MessageHandler]
 public class LoggingHandler : MessageHandler, IPreProcessor, IPostProcessor
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Message processed successfully!");
-        return Result.Ok();
+        return Ok;
     }
 
     public async Task<Result> BeforeExecution(IHandlerContainer container)
     {
         var user = container.HandlingUpdate.Message?.From;
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] User {user?.Id} ({user?.Username}) sent: {container.HandlingUpdate.Message?.Text}");
-        return Result.Ok();
+        return Ok;
     }
 
     public async Task<Result> AfterExecution(IHandlerContainer container)
     {
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Message processing completed");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -1961,7 +1966,7 @@ public class MessageValidationProcessor : IPreProcessor
         if (message.Text.Length > 1000)
             return Result.Fault(); // Message too long
             
-        return Result.Ok();
+        return Ok;
     }
 }
 
@@ -1970,10 +1975,10 @@ public class MessageValidationProcessor : IPreProcessor
 [BeforeExecution<MessageValidationProcessor>]
 public class ValidatedHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         await Reply("Valid message received and processed!");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -2054,9 +2059,9 @@ public class CachingAspect : IPreProcessor
         if (_cache.TryGetValue(key, out var cached))
         {
             // Use cached result
-            return Result.Ok();
+            return Ok;
         }
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -2085,13 +2090,13 @@ public class CustomExceptionHandler : IRouterExceptionHandler
 [MessageHandler]
 public class SafeHandler : MessageHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         try
         {
             // Risky operation
             await Reply("Operation completed!");
-            return Result.Ok();
+            return Ok;
         }
         catch (Exception ex)
         {
@@ -2234,10 +2239,10 @@ public async Task StartHandler_ShouldReplyWithWelcome()
 #### Command Pattern
 ```csharp
 [CommandHandler]
-[CommandAllias("settings")]
+[CommandAlias("settings")]
 public class SettingsHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         var keyboard = new InlineKeyboardMarkup(new[]
         {
@@ -2246,7 +2251,7 @@ public class SettingsHandler : CommandHandler
         });
         
         await Reply("Choose a setting:", replyMarkup: keyboard);
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -2254,15 +2259,15 @@ public class SettingsHandler : CommandHandler
 #### Wizard Pattern
 ```csharp
 [CommandHandler]
-[CommandAllias("wizard")]
+[CommandAlias("wizard")]
 [StringState("no_state")]
 public class StartWizardHandler : CommandHandler
 {
-    public override async Task<Result> Execute(IAbstractHandlerContainer<Message> container, CancellationToken cancellation)
+    public override async Task<Result> Execute(IHandlerContainer<Message> container, CancellationToken cancellation)
     {
         container.ForwardStringState();
         await Reply("Step 1: What is your name?");
-        return Result.Ok();
+        return Ok;
     }
 }
 ```
@@ -2425,7 +2430,7 @@ Alligator.LogWarning("User exceeded rate limit");
 This allows you to implement cross-cutting concerns without modifying handler business logic.
 
 ### 8.8. Q: Can I stop handler execution from an aspect?
-**A:** Yes! Return `Result.Fault()` from a pre-execution processor to stop handler execution. Return `Result.Ok()` to continue.
+**A:** Yes! Return `Result.Fault()` from a pre-execution processor to stop handler execution. Return `Ok` to continue.
 
 ### 8.9. Q: What's the execution order of aspects?
 **A:** Aspects execute in the following order:
@@ -2441,10 +2446,10 @@ This allows you to implement cross-cutting concerns without modifying handler bu
 
 ```csharp
 [MessageHandler, TextEquals("Hello", StringComparison.InvariantCultureIgnoreCase)]
-private static async Task<Result> HelloWorld(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> HelloWorld(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     await container.Reply("Hello, World!", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Register the method as a handler
@@ -2452,7 +2457,7 @@ builder.Handlers.AddMethod<Message>(HelloWorld);
 ```
 
 **Key Points:**
-- **Method Signature**: Must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
+- **Method Signature**: Must return `Task<Result>` and accept `IHandlerContainer<T>` and `CancellationToken`
 - **Attributes**: Apply the same filter attributes as regular handlers
 - **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
 - **Registration**: Use `AddMethod<T>()` to register methods as handlers
@@ -2493,7 +2498,7 @@ public class DatabaseUserFilterAttribute : FilterAnnotation<Message>
 This allows you to create powerful filters that integrate with your application's database, configuration, and other services.
 
 ### 8.8. Q: Can I stop handler execution from an aspect?
-**A:** Yes! Return `Result.Fault()` from a pre-execution processor to stop handler execution. Return `Result.Ok()` to continue.
+**A:** Yes! Return `Result.Fault()` from a pre-execution processor to stop handler execution. Return `Ok` to continue.
 
 ### 8.9. Q: What's the execution order of aspects?
 **A:** Aspects execute in the following order:
@@ -2509,10 +2514,10 @@ This allows you to create powerful filters that integrate with your application'
 
 ```csharp
 [MessageHandler, TextEquals("Hello", StringComparison.InvariantCultureIgnoreCase)]
-private static async Task<Result> HelloWorld(IAbstractHandlerContainer<Message> container, CancellationToken cancellationToken)
+private static async Task<Result> HelloWorld(IHandlerContainer<Message> container, CancellationToken cancellationToken)
 {
     await container.Reply("Hello, World!", cancellationToken: cancellationToken);
-    return Result.Ok();
+    return Ok;
 }
 
 // Register the method as a handler
@@ -2520,7 +2525,7 @@ builder.Handlers.AddMethod<Message>(HelloWorld);
 ```
 
 **Key Points:**
-- **Method Signature**: Must return `Task<Result>` and accept `IAbstractHandlerContainer<T>` and `CancellationToken`
+- **Method Signature**: Must return `Task<Result>` and accept `IHandlerContainer<T>` and `CancellationToken`
 - **Attributes**: Apply the same filter attributes as regular handlers
 - **Container Methods**: Use extension methods like `container.Reply()`, `container.Response()`, etc.
 - **Registration**: Use `AddMethod<T>()` to register methods as handlers
@@ -2612,4 +2617,11 @@ Alligator.LogWarning("User exceeded rate limit");
 
 > **Feel free to contribute, ask questions, or open issues!**
 
-Сишарпилло Крокодилло
+В главных ролях :
+   Сишарпилло Крокодилло
+   Дыкий Сишарп
+   Шарпенко Михаил Дотнетович
+
+Кастинг и Тестирование :
+   не проводилось
+   
